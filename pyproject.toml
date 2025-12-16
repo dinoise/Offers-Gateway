@@ -12,6 +12,8 @@ dependencies = [
     # Web Framework
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
+    # Google Cloud Libraries
+    "google-cloud-logging>=3.12.1",
     # Data Validation
     "pydantic>=2.10.0",
     "pydantic-settings>=2.6.0",
