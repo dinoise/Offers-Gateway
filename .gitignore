@@ -1,0 +1,173 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# UV
+.uv/
+# uv.lock - NO ignorar para aplicaciones (necesario para reproducibilidad)
+# Solo ignorar si este fuera un proyecto de librería
+
+# Poetry (legacy - migrated to UV)
+poetry.lock
+poetry.toml
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment Variables (CRITICAL - NEVER COMMIT)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.staging
+.env.test
+
+# Google Cloud Credentials (CRITICAL - NEVER COMMIT)
+*.json
+!pyproject.toml
+service-account*.json
+credentials*.json
+gcp-key*.json
+application_default_credentials.json
+.gcloud/
+.config/gcloud/
+
+# SSL/TLS Certificates & Keys (CRITICAL - NEVER COMMIT)
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.der
+*.csr
+
+# SSH Keys (CRITICAL - NEVER COMMIT)
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+*.ppk
+
+# API Keys & Secrets (CRITICAL - NEVER COMMIT)
+secrets.txt
+secrets.json
+secrets.yaml
+secrets.yml
+api_keys.txt
+*.secret
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+
+# Logs
+*.log
+logs/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Database dumps & backups (CRITICAL - May contain sensitive data)
+*.sql
+*.dump
+*.backup
+db_backup/
+dumps/
+backups/
+
+# Alembic
+alembic/versions/*.pyc
+alembic/__pycache__/
+# Uncomment below if you don't want to version migrations
+# alembic/versions/*.py
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Ruff
+.ruff_cache/
+
+# pyenv
+.python-version
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Backup files
+*.bak
+*.tmp
+*.temp
+*~.nib
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# Cloud & Deployment
+.firebase/
+.vercel
+.netlify
+
+# Local development overrides
+local_settings.py
+settings_local.py
+
+# Docker
+.dockerignore.local
+docker-compose.override.yml
+docker-compose.local.yml
+
+# Deployment backups
+backup-*.tar.gz
+*.backup.tar.gz
