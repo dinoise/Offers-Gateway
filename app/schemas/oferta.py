@@ -1,0 +1,309 @@
+"""
+Oferta Pydantic schemas for request/response validation.
+
+Defines the structure of Oferta data in API requests and responses.
+"""
+
+from datetime import datetime
+from typing import Optional, Dict
+from decimal import Decimal
+from pydantic import BaseModel, Field, ConfigDict
+
+from .base import ResponseBase, RBACFiltersInfo
+
+
+# ============================================================================
+# Request Schemas (Input Validation)
+# ============================================================================
+
+class OfertaQueryParams(BaseModel):
+    """Query parameters for filtering ofertas."""
+
+    etapa: Optional[str] = Field(
+        None,
+        description="Filter by etapa (workflow stage)",
+        max_length=50,
+        examples=["Captura", "Autorización", "Entrega"]
+    )
+    estatus: Optional[str] = Field(
+        None,
+        description="Filter by estatus (status)",
+        max_length=50,
+        examples=["Activo", "Cancelado"]
+    )
+    limit: int = Field(
+        default=100,
+        description="Maximum number of results to return",
+        ge=1,
+        le=1000,
+        examples=[100]
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "etapa": "Captura",
+                "estatus": "Activo",
+                "limit": 50
+            }
+        }
+    )
+
+
+# ============================================================================
+# Response Schemas (Output Validation)
+# ============================================================================
+
+class OfertaBase(BaseModel):
+    """Base Oferta schema with common fields."""
+
+    id_oferta: int = Field(
+        ...,
+        description="Unique identifier for the oferta",
+        examples=[12345]
+    )
+    etapa: Optional[str] = Field(
+        None,
+        description="Current workflow stage",
+        examples=["Captura"]
+    )
+    estatus: Optional[str] = Field(
+        None,
+        description="Current status",
+        examples=["Activo"]
+    )
+    fecha_hora: Optional[datetime] = Field(
+        None,
+        description="Creation date and time"
+    )
+
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_encoders={
+            datetime: lambda v: v.isoformat() if v else None,
+            Decimal: lambda v: float(v) if v else None,
+        }
+    )
+
+
+class OfertaSummary(OfertaBase):
+    """Summary view of Oferta (for list endpoints)."""
+
+    fk_persona: Optional[int] = Field(
+        None,
+        description="Foreign key to Persona (client)",
+        examples=[5678]
+    )
+    fk_usuario_creacion: Optional[int] = Field(
+        None,
+        description="Foreign key to Usuario who created the oferta",
+        examples=[42]
+    )
+    precio_moto: Optional[float] = Field(
+        None,
+        description="Motorcycle price",
+        examples=[50000.00]
+    )
+    monto_financiar: Optional[float] = Field(
+        None,
+        description="Amount to finance",
+        examples=[40000.00]
+    )
+
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "example": {
+                "id_oferta": 12345,
+                "etapa": "Captura",
+                "estatus": "Activo",
+                "fecha_hora": "2024-01-15T10:30:00",
+                "fk_persona": 5678,
+                "fk_usuario_creacion": 42,
+                "precio_moto": 50000.00,
+                "monto_financiar": 40000.00
+            }
+        }
+    )
+
+
+class OfertaDetail(OfertaSummary):
+    """Detailed view of Oferta (for single item endpoints)."""
+
+    numero_promotor: Optional[str] = Field(
+        None,
+        description="Promoter number",
+        examples=["PROM-001"]
+    )
+    modelo_moto: Optional[str] = Field(
+        None,
+        description="Motorcycle model",
+        examples=["Honda Wave 110"]
+    )
+    marca_moto: Optional[str] = Field(
+        None,
+        description="Motorcycle brand",
+        examples=["Honda"]
+    )
+    enganche: Optional[float] = Field(
+        None,
+        description="Down payment amount",
+        examples=[10000.00]
+    )
+    semanas: Optional[int] = Field(
+        None,
+        description="Number of weeks for financing",
+        examples=[52]
+    )
+
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "example": {
+                "id_oferta": 12345,
+                "etapa": "Captura",
+                "estatus": "Activo",
+                "fecha_hora": "2024-01-15T10:30:00",
+                "fk_persona": 5678,
+                "fk_usuario_creacion": 42,
+                "numero_promotor": "PROM-001",
+                "modelo_moto": "Honda Wave 110",
+                "marca_moto": "Honda",
+                "precio_moto": 50000.00,
+                "enganche": 10000.00,
+                "monto_financiar": 40000.00,
+                "semanas": 52
+            }
+        }
+    )
+
+
+# ============================================================================
+# API Response Schemas
+# ============================================================================
+
+class OfertaListResponse(ResponseBase):
+    """Response schema for list of ofertas."""
+
+    count: int = Field(
+        ...,
+        description="Total number of ofertas returned",
+        ge=0,
+        examples=[5]
+    )
+    data: list[OfertaSummary] = Field(
+        ...,
+        description="List of ofertas"
+    )
+    filters_applied: RBACFiltersInfo = Field(
+        ...,
+        description="RBAC filters that were applied to the query"
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "status": "success",
+                "count": 2,
+                "data": [
+                    {
+                        "id_oferta": 12345,
+                        "etapa": "Captura",
+                        "estatus": "Activo",
+                        "fecha_hora": "2024-01-15T10:30:00",
+                        "fk_persona": 5678,
+                        "fk_usuario_creacion": 42,
+                        "precio_moto": 50000.00,
+                        "monto_financiar": 40000.00
+                    }
+                ],
+                "filters_applied": {
+                    "username": "juan.perez",
+                    "hierarchy_level": 8,
+                    "data_scope": "personal_clients",
+                    "geographic_scope": "single_branch",
+                    "filter_type": "personal"
+                }
+            }
+        }
+    )
+
+
+class OfertaDetailResponse(ResponseBase):
+    """Response schema for single oferta detail."""
+
+    data: OfertaDetail = Field(
+        ...,
+        description="Detailed oferta information"
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "status": "success",
+                "data": {
+                    "id_oferta": 12345,
+                    "etapa": "Captura",
+                    "estatus": "Activo",
+                    "fecha_hora": "2024-01-15T10:30:00",
+                    "fk_persona": 5678,
+                    "fk_usuario_creacion": 42,
+                    "numero_promotor": "PROM-001",
+                    "modelo_moto": "Honda Wave 110",
+                    "marca_moto": "Honda",
+                    "precio_moto": 50000.00,
+                    "enganche": 10000.00,
+                    "monto_financiar": 40000.00,
+                    "semanas": 52
+                }
+            }
+        }
+    )
+
+
+class OfertaStatsResponse(ResponseBase):
+    """Response schema for oferta statistics."""
+
+    stats: Dict[str, int] = Field(
+        ...,
+        description="Statistics grouped by etapa (stage)",
+        examples=[{"Captura": 5, "Autorización": 3, "Entrega": 2}]
+    )
+    total: int = Field(
+        ...,
+        description="Total number of ofertas across all etapas",
+        ge=0,
+        examples=[10]
+    )
+    filters_applied: RBACFiltersInfo = Field(
+        ...,
+        description="RBAC filters that were applied to the query"
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "status": "success",
+                "stats": {
+                    "Captura": 5,
+                    "Autorización": 3,
+                    "Entrega": 2
+                },
+                "total": 10,
+                "filters_applied": {
+                    "username": "juan.perez",
+                    "hierarchy_level": 8,
+                    "data_scope": "personal_clients",
+                    "geographic_scope": "single_branch",
+                    "filter_type": "personal"
+                }
+            }
+        }
+    )
+
+
+# ============================================================================
+# Convenience Response Types
+# ============================================================================
+
+OfertaResponse = OfertaSummary  # Alias for backward compatibility

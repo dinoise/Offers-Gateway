@@ -8,6 +8,8 @@ This project follows a **clean layered architecture** with separation of concern
 ┌─────────────────────────────────────────────┐
 │          API Layer (FastAPI Routes)         │  ← HTTP endpoints
 ├─────────────────────────────────────────────┤
+│        Schemas (Pydantic Models)            │  ← Request/Response validation
+├─────────────────────────────────────────────┤
 │         Service Layer (Business Logic)      │  ← Business rules, RBAC
 ├─────────────────────────────────────────────┤
 │       Repository Layer (Data Access)        │  ← Database queries
@@ -27,15 +29,20 @@ app/
 │       │   └── health.py   # Health check
 │       └── router.py       # Route aggregator
 │
-├── services/              # Service Layer (NEW)
+├── schemas/               # Pydantic Schemas (NEW)
+│   ├── __init__.py
+│   ├── base.py            # Base response schemas
+│   └── oferta.py          # Oferta request/response schemas
+│
+├── services/              # Service Layer
 │   ├── __init__.py
 │   └── oferta_service.py  # Oferta business logic
 │
-├── repositories/          # Repository Layer (NEW)
+├── repositories/          # Repository Layer
 │   ├── __init__.py
 │   └── oferta_repository.py  # Oferta data access
 │
-├── models/                # Data Models
+├── models/                # SQLAlchemy Models
 │   ├── base.py            # Base classes & mixins
 │   ├── oferta.py          # Oferta model
 │   ├── persona.py         # Persona model
@@ -61,7 +68,7 @@ app/
 1. HTTP Request
    ↓
 2. API Route (ofertas.py)
-   - Extract query parameters
+   - Extract & validate query parameters (Pydantic)
    - Inject OfertaService via dependency
    ↓
 3. Service Layer (oferta_service.py)
@@ -73,14 +80,16 @@ app/
 4. Repository Layer (oferta_repository.py)
    - Build SQL query
    - Execute query
-   - Return raw data
+   - Return raw SQLAlchemy models
    ↓
 5. Service Layer
-   - Transform data to DTO
-   - Return response
+   - Transform SQLAlchemy models to Pydantic schemas
+   - Build response object (OfertaListResponse)
+   - Return validated response
    ↓
 6. API Route
-   - Return JSON response
+   - FastAPI validates response against schema
+   - Return JSON response (auto-serialized by Pydantic)
 ```
 
 ## 📦 Layer Responsibilities
@@ -97,11 +106,14 @@ app/
 
 **Example**:
 ```python
-@router.get("/ofertas")
+@router.get(
+    "/ofertas",
+    response_model=OfertaListResponse  # ← Pydantic schema for validation
+)
 async def get_ofertas(
     etapa: str | None = Query(None),
     service: OfertaService = Depends(get_oferta_service)
-):
+) -> OfertaListResponse:  # ← Type hint for return value
     return await service.get_ofertas(etapa=etapa)
 ```
 
@@ -110,8 +122,47 @@ async def get_ofertas(
 - ❌ NO direct database access
 - ❌ NO data transformations
 - ✅ Only HTTP/REST concerns
+- ✅ Use Pydantic schemas for request/response validation
 
-### 2. Service Layer (`app/services/`)
+### 2. Schemas Layer (`app/schemas/`)
+
+**Responsibility**: Data validation and serialization
+
+- Define request schemas (input validation)
+- Define response schemas (output validation)
+- Automatic JSON serialization/deserialization
+- API documentation (OpenAPI/Swagger)
+- Type safety
+
+**Example**:
+```python
+# Base response schema
+class ResponseBase(BaseModel):
+    status: str = Field(..., examples=["success"])
+
+# Oferta response schema
+class OfertaSummary(BaseModel):
+    id_oferta: int
+    etapa: Optional[str]
+    precio_moto: Optional[float]
+
+    model_config = ConfigDict(from_attributes=True)
+
+# API response with metadata
+class OfertaListResponse(ResponseBase):
+    count: int
+    data: list[OfertaSummary]
+    filters_applied: RBACFiltersInfo
+```
+
+**Rules**:
+- ✅ Data validation
+- ✅ Serialization configuration
+- ✅ API documentation
+- ❌ NO business logic
+- ❌ NO database operations
+
+### 3. Service Layer (`app/services/`)
 
 **Responsibility**: Business logic and orchestration
 
@@ -125,7 +176,9 @@ async def get_ofertas(
 **Example**:
 ```python
 class OfertaService:
-    async def get_ofertas(self, etapa: str = None, limit: int = 100):
+    async def get_ofertas(
+        self, etapa: str = None, limit: int = 100
+    ) -> OfertaListResponse:  # ← Returns Pydantic schema
         # 1. Build query via repository
         stmt = self.repository.build_base_query()
 
@@ -139,18 +192,28 @@ class OfertaService:
         # 4. Execute via repository
         ofertas = await self.repository.get_all(stmt, limit)
 
-        # 5. Transform to DTO
-        return self._transform_to_dto(ofertas)
+        # 5. Transform SQLAlchemy models to Pydantic schemas
+        ofertas_data = [OfertaSummary.model_validate(o) for o in ofertas]
+        rbac_info = RBACFiltersInfo(**self.rbac.get_filter_summary())
+
+        # 6. Return validated response
+        return OfertaListResponse(
+            status="success",
+            count=len(ofertas_data),
+            data=ofertas_data,
+            filters_applied=rbac_info
+        )
 ```
 
 **Rules**:
 - ✅ Business logic here
 - ✅ RBAC enforcement
 - ✅ Call repositories
+- ✅ Transform ORM models to Pydantic schemas
 - ❌ NO SQL queries directly
 - ❌ NO HTTP concerns
 
-### 3. Repository Layer (`app/repositories/`)
+### 4. Repository Layer (`app/repositories/`)
 
 **Responsibility**: Data access
 
@@ -182,9 +245,9 @@ class OfertaRepository:
 - ❌ NO security logic
 - ❌ NO transformations
 
-### 4. Models Layer (`app/models/`)
+### 5. Models Layer (`app/models/`)
 
-**Responsibility**: Database schema
+**Responsibility**: Database schema (SQLAlchemy ORM)
 
 - Define database tables
 - Define relationships
@@ -200,6 +263,40 @@ class Oferta(Base):
     etapa: Mapped[str | None] = mapped_column(String(50))
     fk_persona: Mapped[int] = mapped_column(ForeignKey('persona.pk_persona'))
 ```
+
+## 🔄 Models vs Schemas
+
+It's important to understand the difference between these two concepts:
+
+### SQLAlchemy Models (`app/models/`)
+- **Purpose**: Represent database tables
+- **Used for**: Database operations (queries, inserts, updates)
+- **Type**: ORM (Object-Relational Mapping)
+- **Example**: `Oferta`, `Persona`, `Usuario`
+- **When**: Internal data persistence
+
+### Pydantic Schemas (`app/schemas/`)
+- **Purpose**: Validate API requests/responses
+- **Used for**: HTTP input/output validation
+- **Type**: Data validation models
+- **Example**: `OfertaListResponse`, `OfertaSummary`
+- **When**: External API communication
+
+### Conversion Flow
+```python
+# Database → ORM Model → Pydantic Schema → JSON Response
+result = await db.execute(stmt)          # Query database
+oferta = result.scalar_one()             # ← SQLAlchemy Model (Oferta)
+oferta_schema = OfertaSummary.model_validate(oferta)  # ← Pydantic Schema
+return oferta_schema                     # ← Auto-serialized to JSON
+```
+
+### Why Both?
+1. **Separation of Concerns**: Database structure != API structure
+2. **Flexibility**: Can expose different fields in API vs DB
+3. **Security**: Hide sensitive DB fields from API responses
+4. **Validation**: Pydantic validates incoming/outgoing data
+5. **Documentation**: Pydantic schemas generate OpenAPI docs
 
 ## 🔐 RBAC Integration
 
@@ -256,9 +353,27 @@ Adding new endpoints:
 
 ## 📝 Adding New Entities
 
-To add a new entity (e.g., `Persona`):
+To add a new entity (e.g., `Persona`), follow these steps:
 
-### 1. Create Repository
+### 1. Create Pydantic Schemas
+```python
+# app/schemas/persona.py
+from pydantic import BaseModel, Field
+from typing import Optional
+
+class PersonaBase(BaseModel):
+    pk_persona: int
+    nombre: Optional[str]
+    apellido_paterno: Optional[str]
+    telefono: Optional[str]
+
+    model_config = ConfigDict(from_attributes=True)
+
+class PersonaDetailResponse(ResponseBase):
+    data: PersonaBase
+```
+
+### 2. Create Repository
 ```python
 # app/repositories/persona_repository.py
 class PersonaRepository:
@@ -271,40 +386,66 @@ class PersonaRepository:
         return result.scalar_one_or_none()
 ```
 
-### 2. Create Service
+### 3. Create Service
 ```python
 # app/services/persona_service.py
+from app.schemas.persona import PersonaBase, PersonaDetailResponse
+
 class PersonaService:
     def __init__(self, db: AsyncSession, rbac_filters: dict):
         self.repository = PersonaRepository(db)
         self.rbac = RBACFilter(rbac_filters)
 
-    async def get_persona(self, id: int) -> dict:
+    async def get_persona(self, id: int) -> PersonaDetailResponse | ErrorResponse:
         persona = await self.repository.get_by_id(id)
-        # Apply business logic, RBAC, transformations
-        return self._to_dto(persona)
+        if not persona:
+            return ErrorResponse(status="error", message="Persona not found")
+
+        # Transform ORM model to Pydantic schema
+        persona_data = PersonaBase.model_validate(persona)
+
+        return PersonaDetailResponse(status="success", data=persona_data)
 ```
 
-### 3. Create API Route
+### 4. Create API Route
 ```python
 # app/api/v1/routes/personas.py
-@router.get("/personas/{id}")
+from app.schemas.persona import PersonaDetailResponse
+
+@router.get(
+    "/personas/{id}",
+    response_model=PersonaDetailResponse | ErrorResponse
+)
 async def get_persona(
     id: int,
     service: PersonaService = Depends(get_persona_service)
-):
+) -> PersonaDetailResponse | ErrorResponse:
     return await service.get_persona(id)
+```
+
+### 5. Register Route
+```python
+# app/api/v1/router.py
+from app.api.v1.routes import personas
+
+api_router.include_router(
+    personas.router,
+    tags=["Personas"],
+)
 ```
 
 ## 🎯 Best Practices
 
 1. **Keep routes thin**: API routes should only handle HTTP concerns
-2. **Business logic in services**: All business rules go in service layer
-3. **Data access in repositories**: All SQL queries in repository layer
-4. **RBAC at service layer**: Security enforcement in services
-5. **DTOs for responses**: Transform ORM models to dictionaries in services
-6. **Dependency injection**: Use FastAPI's `Depends()` for services
-7. **Async all the way**: Use `async/await` throughout the stack
+2. **Use Pydantic schemas**: Always validate input/output with Pydantic
+3. **Business logic in services**: All business rules go in service layer
+4. **Data access in repositories**: All SQL queries in repository layer
+5. **RBAC at service layer**: Security enforcement in services
+6. **Transform in services**: Convert SQLAlchemy models to Pydantic schemas in services
+7. **Dependency injection**: Use FastAPI's `Depends()` for services
+8. **Async all the way**: Use `async/await` throughout the stack
+9. **Type hints everywhere**: Use type annotations for better IDE support
+10. **response_model on routes**: Always specify `response_model` for automatic validation
 
 ## 🔄 Migration from Old Structure
 
@@ -321,24 +462,43 @@ async def get_ofertas(...):
     return response
 ```
 
-### After (layered):
+### After (layered with Pydantic):
 ```python
+# Schema: Validation
+class OfertaListResponse(BaseModel):
+    status: str
+    count: int
+    data: list[OfertaSummary]
+    filters_applied: RBACFiltersInfo
+
 # Route: HTTP only
-@router.get("/ofertas")
-async def get_ofertas(service: OfertaService = Depends(...)):
+@router.get("/ofertas", response_model=OfertaListResponse)
+async def get_ofertas(
+    service: OfertaService = Depends(...)
+) -> OfertaListResponse:
     return await service.get_ofertas()
 
-# Service: Business logic + RBAC
+# Service: Business logic + RBAC + transformation
 class OfertaService:
-    async def get_ofertas(self):
+    async def get_ofertas(self) -> OfertaListResponse:
         stmt = self.repository.build_query()
         stmt = self.rbac.apply_filters(stmt)
-        data = await self.repository.get_all(stmt)
-        return self._to_dto(data)
+        ofertas = await self.repository.get_all(stmt)
+
+        # Transform to Pydantic schemas
+        ofertas_data = [OfertaSummary.model_validate(o) for o in ofertas]
+        rbac_info = RBACFiltersInfo(**self.rbac.get_filter_summary())
+
+        return OfertaListResponse(
+            status="success",
+            count=len(ofertas_data),
+            data=ofertas_data,
+            filters_applied=rbac_info
+        )
 
 # Repository: Data access only
 class OfertaRepository:
-    async def get_all(self, stmt):
+    async def get_all(self, stmt) -> list[Oferta]:  # ← Returns ORM models
         result = await self.db.execute(stmt)
         return result.scalars().all()
 ```
