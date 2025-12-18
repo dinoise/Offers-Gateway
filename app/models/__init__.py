@@ -5,13 +5,92 @@ Import all models here to ensure they're registered with SQLAlchemy.
 Models must be imported before creating tables or migrations.
 
 Model Organization:
-    - oferta: Ofertas de crédito para motocicletas
+    - base: Base classes and mixins
+    - persona: Person/Customer information
+    - usuario: System users
+    - oferta: Credit offers/applications
+    - catalogos: Reference catalogs (stages, motives, statuses)
+    - etapas_control: Workflow control and role permissions
+    - bitacoras: Audit trails for offers, persons, and stages
+    - documentos: Document management for offers and persons
+    - complementarios: Branch offices, distributors, and additional person data
+    - rol: User roles
 """
 
+# Base
+from app.models.base import Base, StatusMixin, TimestampMixin, UserTrackingMixin
+
 # Core Entities
+from app.models.rol import Rol
+from app.models.persona import Persona
+from app.models.usuario import Usuario
 from app.models.oferta import Oferta
 
+# Reference Catalogs
+from app.models.catalogos import Etapas, Motivos, EstatusEtapa
+
+# Workflow Control
+from app.models.etapas_control import (
+    EtapasRol,
+    EtapasRolGenerico,
+    EtapasRolVento,
+    EtapasMotivos,
+)
+
+# Audit Trails
+from app.models.bitacoras import (
+    OfertaBitacora,
+    BitacoraUsuarioEtapa,
+    BitacoraEstatusEtapa,
+    PersonaBitacora,
+)
+
+# Documents
+from app.models.documentos import OfertaDocumentos, PersonaDocumentos
+
+# Complementary
+from app.models.complementarios import (
+    Sucursal,
+    Distribuidor,
+    PersonaAdicionales,
+    PersonaBuro,
+    PersonaQuash,
+    PersonaCirculo,
+)
+
 __all__ = [
+    # Base
+    "Base",
+    "StatusMixin",
+    "TimestampMixin",
+    "UserTrackingMixin",
     # Core Entities
+    "Rol",
+    "Persona",
+    "Usuario",
     "Oferta",
+    # Reference Catalogs
+    "Etapas",
+    "Motivos",
+    "EstatusEtapa",
+    # Workflow Control
+    "EtapasRol",
+    "EtapasRolGenerico",
+    "EtapasRolVento",
+    "EtapasMotivos",
+    # Audit Trails
+    "OfertaBitacora",
+    "BitacoraUsuarioEtapa",
+    "BitacoraEstatusEtapa",
+    "PersonaBitacora",
+    # Documents
+    "OfertaDocumentos",
+    "PersonaDocumentos",
+    # Complementary
+    "Sucursal",
+    "Distribuidor",
+    "PersonaAdicionales",
+    "PersonaBuro",
+    "PersonaQuash",
+    "PersonaCirculo",
 ]
