@@ -108,24 +108,23 @@ class RBACFilter:
             return stmt
         
         # Level 3-4: Regional/Divisional filtering
-        elif self.hierarchy_level in [3, 4]:
+        if self.hierarchy_level in [3, 4]:
             logger.info("🔒 Applying regional/divisional filters")
             return self._apply_regional_filter(stmt)
         
         # Level 5-6: Supervision (multi-branch)
-        elif self.hierarchy_level in [5, 6]:
+        if self.hierarchy_level in [5, 6]:
             logger.info("🔒 Applying supervisory filters")
             return self._apply_supervisory_filter(stmt)
         
         # Level 7: Functional area (by etapa/rol)
-        elif self.hierarchy_level == 7:
+        if self.hierarchy_level == 7:
             logger.info("🔒 Applying functional area filters")
             return self._apply_functional_filter(stmt)
         
         # Level 8-9: Only own data
-        else:
-            logger.info("🔒 Applying personal data filters")
-            return self._apply_personal_filter(stmt)
+        logger.info("🔒 Applying personal data filters")
+        return self._apply_personal_filter(stmt)
     
     def _apply_regional_filter(self, stmt: Select) -> Select:
         """
