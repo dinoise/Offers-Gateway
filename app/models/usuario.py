@@ -71,7 +71,10 @@ class Usuario(Base, StatusMixin):
 
     # Many-to-One: User belongs to a branch
     sucursal: Mapped["Sucursal | None"] = relationship(
-        "Sucursal", back_populates="usuarios", lazy="joined"
+        "Sucursal",
+        foreign_keys=[fk_sucursal],
+        back_populates="usuarios",
+        lazy="joined"
     )
 
     # One-to-Many: Offers created by this user

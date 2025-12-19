@@ -51,7 +51,7 @@ class Persona(Base, StatusMixin):
     # Official IDs
     curp: Mapped[str | None] = mapped_column(String(45))
     rfc: Mapped[str | None] = mapped_column(String(255))
-    clave_elector: Mapped[str | None] = mapped_column(String(45))
+    clave_elector: Mapped[str | None] = mapped_column("claveElector", String(45))
     cic: Mapped[str | None] = mapped_column(String(45))
     ocr: Mapped[str | None] = mapped_column(String(45))
 
@@ -59,7 +59,7 @@ class Persona(Base, StatusMixin):
     sub_tipo: Mapped[str | None] = mapped_column("subTipo", String(45))
     vigencia: Mapped[str | None] = mapped_column(String(45))
     emision: Mapped[str | None] = mapped_column(String(45))
-    codigo_validacion: Mapped[str | None] = mapped_column(String(45))
+    codigo_validacion: Mapped[str | None] = mapped_column("codigoValidacion", String(45))
     qr: Mapped[str | None] = mapped_column(String(500))
 
     # Contact Information
@@ -84,7 +84,7 @@ class Persona(Base, StatusMixin):
     bc_pf_caso_ficticio: Mapped[str | None] = mapped_column(String(255))
 
     # External IDs
-    id_unykoo: Mapped[str | None] = mapped_column(String(45))
+    id_unykoo: Mapped[str | None] = mapped_column("idUnykoo", String(45))
 
     # Metadata
     fecha_registro: Mapped[date | None] = mapped_column(Date)

@@ -40,32 +40,52 @@ class Sucursal(Base, StatusMixin):
     pk_sucursal: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Branch Information
-    nombre_sucursal: Mapped[str | None] = mapped_column(String(255))
-    codigo_sucursal: Mapped[str | None] = mapped_column(String(45))
-    clave_interna: Mapped[str | None] = mapped_column(String(45))
+    nombre_sucursal: Mapped[str | None] = mapped_column("nombre", String(80))
+    codigo_sucursal: Mapped[str | None] = mapped_column("clave", String(45))
+    clave_externa: Mapped[str | None] = mapped_column(String(45))
+
+    # Foreign Keys
+    fk_distribuidor: Mapped[int] = mapped_column(Integer, ForeignKey("distribuidor.pk_distribuidor"))
+    fk_entidad: Mapped[int | None] = mapped_column(Integer, ForeignKey("entidad.id_entidad"))
+    fk_usuario: Mapped[int | None] = mapped_column(Integer, ForeignKey("usuario.pk_usuario"))
+    fk_usuario_modificacion: Mapped[int | None] = mapped_column(Integer)
+    fk_cuenta: Mapped[int | None] = mapped_column(Integer)
 
     # Address Information
-    direccion: Mapped[str | None] = mapped_column(String(255))
-    ciudad: Mapped[str | None] = mapped_column(String(150))
-    estado: Mapped[str | None] = mapped_column(String(100))
-    codigo_postal: Mapped[str | None] = mapped_column(String(45))
+    estado: Mapped[str | None] = mapped_column(String(95))
+    municipio: Mapped[str | None] = mapped_column(String(95))
+    colonia: Mapped[str | None] = mapped_column(String(100))
+    codigo_postal: Mapped[int | None] = mapped_column(Integer)
+    calle_sucursal: Mapped[str | None] = mapped_column(String(200))
+    num_interior: Mapped[str | None] = mapped_column(String(200))
+    num_exterior: Mapped[str | None] = mapped_column(String(200))
+    coordenadas: Mapped[str | None] = mapped_column(String(100))
 
     # Contact Information
-    telefono: Mapped[str | None] = mapped_column(String(45))
-    fax: Mapped[str | None] = mapped_column(String(45))
-    email: Mapped[str | None] = mapped_column(String(255))
+    telefono_celular: Mapped[str | None] = mapped_column(String(20))
 
     # Metadata
     fecha_creacion: Mapped[datetime | None] = mapped_column(DateTime)
-    fecha_cierre: Mapped[datetime | None] = mapped_column(DateTime)
+    fecha_modificacion: Mapped[datetime | None] = mapped_column(DateTime)
+    datos_promotor: Mapped[int | None] = mapped_column("datosPromotor", Integer)
 
     # estatus from StatusMixin
 
     # ==================== RELATIONSHIPS ====================
 
-    # One-to-Many: Branch can have multiple users
+    # One-to-Many: Branch can have multiple users assigned to it
     usuarios: Mapped[list["Usuario"]] = relationship(
-        "Usuario", back_populates="sucursal", lazy="selectin"
+        "Usuario",
+        foreign_keys="Usuario.fk_sucursal",
+        back_populates="sucursal",
+        lazy="selectin"
+    )
+
+    # Many-to-One: User who created/manages this branch
+    usuario_creador: Mapped["Usuario | None"] = relationship(
+        "Usuario",
+        foreign_keys=[fk_usuario],
+        lazy="selectin"
     )
 
     def __repr__(self) -> str:
@@ -73,11 +93,11 @@ class Sucursal(Base, StatusMixin):
         return (
             f"<Sucursal(id={self.pk_sucursal}, "
             f"nombre='{self.nombre_sucursal}', "
-            f"ciudad='{self.ciudad}')>"
+            f"estado='{self.estado}')>"
         )
 
 
-class Distribuidor(Base, StatusMixin, TimestampMixin):
+class Distribuidor(Base, StatusMixin):
     """
     Distributor/Dealer.
 
@@ -89,31 +109,21 @@ class Distribuidor(Base, StatusMixin, TimestampMixin):
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    id_distribuidor: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    pk_distribuidor: Mapped[int] = mapped_column("pk_distribuidor", Integer, primary_key=True, autoincrement=True)
 
     # Business Information
-    nombre_distribuidor: Mapped[str | None] = mapped_column(String(255))
-    razon_social: Mapped[str | None] = mapped_column(String(255))
-    rfc: Mapped[str | None] = mapped_column(String(45))
-    clave_distribuidor: Mapped[str | None] = mapped_column(String(45))
+    nombre_distribuidor: Mapped[str | None] = mapped_column("nombre", String(250))
+    clave_distribuidor: Mapped[str | None] = mapped_column("clave", String(45))
 
-    # Address Information
-    direccion: Mapped[str | None] = mapped_column(String(255))
-    ciudad: Mapped[str | None] = mapped_column(String(150))
-    estado: Mapped[str | None] = mapped_column(String(100))
-    codigo_postal: Mapped[str | None] = mapped_column(String(45))
+    # Foreign Keys
+    fk_usuario: Mapped[int | None] = mapped_column(Integer, ForeignKey("usuario.pk_usuario"))
+    fk_usuario_modificacion: Mapped[int | None] = mapped_column(Integer)
 
-    # Contact Information
-    telefono: Mapped[str | None] = mapped_column(String(45))
-    email: Mapped[str | None] = mapped_column(String(255))
-    contacto_nombre: Mapped[str | None] = mapped_column(String(255))
-
-    # Additional Information
-    comision_porcentaje: Mapped[Numeric | None] = mapped_column(Numeric(5, 2))
-    limite_credito: Mapped[Numeric | None] = mapped_column(Numeric(12, 2))
+    # Metadata
+    fecha_creacion: Mapped[datetime | None] = mapped_column(DateTime)
+    fecha_modificacion: Mapped[datetime | None] = mapped_column(DateTime)
 
     # estatus from StatusMixin
-    # fecha_creacion, fecha_modificacion from TimestampMixin
 
     def __repr__(self) -> str:
         """String representation."""
