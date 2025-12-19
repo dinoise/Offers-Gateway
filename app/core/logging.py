@@ -107,7 +107,7 @@ def setup_logging() -> None:
         if CLOUD_LOGGING_AVAILABLE:
             try:
                 # Setup Google Cloud Logging
-                client = cloud_logging.Client(project=settings.GOOGLE_CLOUD_PROJECT)
+                client = cloud_logging.Client(project=settings.google_cloud_project)
                 client.setup_logging(log_level=log_level)
 
                 # Also add console handler for Cloud Run logs
@@ -121,7 +121,7 @@ def setup_logging() -> None:
                 console_handler.setFormatter(formatter)
                 root_logger.addHandler(console_handler)
 
-                root_logger.info(f"☁️  Cloud logging configured (project: {settings.GOOGLE_CLOUD_PROJECT}, level: {log_level_str})")
+                root_logger.info(f"☁️  Cloud logging configured (project: {settings.google_cloud_project}, level: {log_level_str})")
 
             except Exception as e:
                 # Fallback to console logging if Cloud Logging fails

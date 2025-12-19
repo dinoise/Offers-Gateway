@@ -59,6 +59,17 @@ class Settings(BaseSettings):
         description="Deployment environment"
     )
 
+    # ==================== Google Cloud ====================
+    google_cloud_project: str = Field(
+        default="maxikash-ai-dev",
+        description="Google Cloud Project ID"
+    )
+
+    google_cloud_location: str = Field(
+        default="us-central1",
+        description="Google Cloud Location"
+    )
+
     # ==================== API ====================
     api_v1_prefix: str = Field(
         default="/api/v1",
