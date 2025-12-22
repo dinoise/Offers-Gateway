@@ -6,6 +6,7 @@ Applies dynamic SQL filters based on user's role hierarchy without modifying the
 
 import json
 import base64
+from datetime import datetime, timedelta
 from typing import Dict, Any
 from fastapi import Header, HTTPException, status
 from sqlalchemy import select, Select
@@ -170,20 +171,26 @@ class RBACFilter:
         # First, we need to get the pk_usuario from username
         # Then filter ofertas by fk_usuario_creacion
         
-        # Subquery to get pk_usuario from username
-        from sqlalchemy import select as sql_select
-        
+        # Subquery to get pk_usuario from username        
         user_subq = (
-            sql_select(Usuario.pk_usuario)
+            select(Usuario.pk_usuario)
             .where(Usuario.usuario == self.username)
             .scalar_subquery()
         )
-        
-        # Filter ofertas created by this user
-        stmt = stmt.where(Oferta.fk_usuario_creacion == user_subq)
-        
+
+        # Calculate days
+        days_ago = datetime.now() - timedelta(days=14)
+
+        # Filter ofertas created by this user in the last 7 days
+        stmt = stmt.where(
+            and_(
+                Oferta.fk_usuario_creacion == user_subq,
+                Oferta.fecha_apertura >= days_ago
+            )
+        )
+
         logger.info(f"✅ Personal filter applied for username={self.username}")
-        
+
         return stmt
     
     def get_filter_summary(self) -> Dict[str, Any]:

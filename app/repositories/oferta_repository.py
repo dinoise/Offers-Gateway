@@ -30,7 +30,7 @@ class OfertaRepository:
     async def get_all(
         self,
         stmt: Select,
-        limit: int = 100
+        limit: int = 50
     ) -> List[Oferta]:
         """
         Get all ofertas matching the query.
@@ -109,7 +109,7 @@ class OfertaRepository:
         """
         return stmt.where(Oferta.etapa == etapa)
 
-    def add_estatus_filter(self, stmt: Select, estatus: str) -> Select:
+    def add_estatus_filter(self, stmt: Select, estatus: str = "1") -> Select:
         """
         Add estatus filter to query.
 

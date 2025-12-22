@@ -65,7 +65,7 @@ def get_oferta_service(
 async def get_ofertas(
     etapa: str | None = Query(None, description="Filter by etapa (workflow stage)"),
     estatus: str | None = Query(None, description="Filter by estatus (status)"),
-    limit: int = Query(100, ge=1, le=1000, description="Maximum number of results"),
+    limit: int = Query(20, ge=1, le=1000, description="Maximum number of results"),
     service: OfertaService = Depends(get_oferta_service)
 ) -> OfertaListResponse:
     """

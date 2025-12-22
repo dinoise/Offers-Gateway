@@ -46,7 +46,7 @@ class OfertaService:
         self,
         etapa: Optional[str] = None,
         estatus: Optional[str] = None,
-        limit: int = 100
+        limit: int = 50
     ) -> OfertaListResponse:
         """
         Get ofertas with business logic and RBAC filtering.
@@ -72,6 +72,8 @@ class OfertaService:
             stmt = self.repository.add_etapa_filter(stmt, etapa)
         if estatus:
             stmt = self.repository.add_estatus_filter(stmt, estatus)
+        else:
+            stmt = self.repository.add_estatus_filter(stmt)  # Default estatus
 
         # Apply RBAC filters (Row-Level Security)
         stmt = self.rbac.apply_to_ofertas_query(stmt)
