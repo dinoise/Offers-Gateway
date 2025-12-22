@@ -134,7 +134,7 @@ class Oferta(Base):
 
     # Many-to-One: Offer belongs to a person
     persona: Mapped["Persona | None"] = relationship(
-        "Persona", back_populates="ofertas", lazy="joined"
+        "Persona", back_populates="ofertas", lazy="noload"
     )
 
     # Many-to-One: Offer created by a user
@@ -142,27 +142,27 @@ class Oferta(Base):
         "Usuario",
         foreign_keys=[fk_usuario_creacion],
         back_populates="ofertas_creadas",
-        lazy="joined",
+        lazy="noload",
     )
 
     # One-to-Many: Audit log entries for this offer
     bitacora: Mapped[list["OfertaBitacora"]] = relationship(
-        "OfertaBitacora", back_populates="oferta", lazy="selectin"
+        "OfertaBitacora", back_populates="oferta", lazy="noload"
     )
 
     # One-to-Many: Documents associated with this offer
     documentos: Mapped[list["OfertaDocumentos"]] = relationship(
-        "OfertaDocumentos", back_populates="oferta", lazy="selectin"
+        "OfertaDocumentos", back_populates="oferta", lazy="noload"
     )
 
     # One-to-Many: User-stage assignments
     bitacora_usuario_etapa: Mapped[list["BitacoraUsuarioEtapa"]] = relationship(
-        "BitacoraUsuarioEtapa", back_populates="oferta", lazy="selectin"
+        "BitacoraUsuarioEtapa", back_populates="oferta", lazy="noload"
     )
 
     # One-to-Many: Person documents linked to this offer
     persona_documentos: Mapped[list["PersonaDocumentos"]] = relationship(
-        "PersonaDocumentos", back_populates="oferta", lazy="selectin"
+        "PersonaDocumentos", back_populates="oferta", lazy="noload"
     )
 
     def __repr__(self) -> str:
