@@ -6,5 +6,9 @@ They contain business rules and validation logic.
 """
 
 from .oferta_service import OfertaService
+from .rbac_service import RBACService
 
-__all__ = ['OfertaService']
+__all__ = [
+    'OfertaService',
+    'RBACService',
+]

@@ -13,6 +13,12 @@ from .oferta import (
     OfertaStatsResponse,
     OfertaQueryParams,
 )
+from .rbac import (
+    RBACContext,
+    RBACContextResponse,
+    AccessValidation,
+    AccessValidationResponse,
+)
 
 __all__ = [
     # Base schemas
@@ -26,4 +32,9 @@ __all__ = [
     'OfertaListResponse',
     'OfertaStatsResponse',
     'OfertaQueryParams',
+    # RBAC schemas
+    'RBACContext',
+    'RBACContextResponse',
+    'AccessValidation',
+    'AccessValidationResponse',
 ]

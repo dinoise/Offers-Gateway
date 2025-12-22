@@ -67,14 +67,14 @@ class Usuario(Base, StatusMixin):
     # ==================== RELATIONSHIPS ====================
 
     # Many-to-One: User belongs to a role
-    rol: Mapped["Rol | None"] = relationship("Rol", back_populates="usuarios", lazy="joined")
+    rol: Mapped["Rol | None"] = relationship("Rol", back_populates="usuarios", lazy="noload")
 
     # Many-to-One: User belongs to a branch
     sucursal: Mapped["Sucursal | None"] = relationship(
         "Sucursal",
         foreign_keys=[fk_sucursal],
         back_populates="usuarios",
-        lazy="joined"
+        lazy="noload"
     )
 
     # One-to-Many: Offers created by this user
@@ -82,17 +82,17 @@ class Usuario(Base, StatusMixin):
         "Oferta",
         foreign_keys="Oferta.fk_usuario_creacion",
         back_populates="usuario_creacion",
-        lazy="selectin",
+        lazy="noload",
     )
 
     # One-to-Many: Offer audit logs
     oferta_bitacoras: Mapped[list["OfertaBitacora"]] = relationship(
-        "OfertaBitacora", back_populates="usuario", lazy="selectin"
+        "OfertaBitacora", back_populates="usuario", lazy="noload"
     )
 
     # One-to-Many: Person audit logs
     persona_bitacoras: Mapped[list["PersonaBitacora"]] = relationship(
-        "PersonaBitacora", back_populates="usuario", lazy="selectin"
+        "PersonaBitacora", back_populates="usuario", lazy="noload"
     )
 
     # One-to-Many: User-stage assignments (as executor)
@@ -100,7 +100,7 @@ class Usuario(Base, StatusMixin):
         "BitacoraUsuarioEtapa",
         foreign_keys="BitacoraUsuarioEtapa.fk_usuario",
         back_populates="usuario_ejecutor",
-        lazy="selectin",
+        lazy="noload",
     )
 
     # One-to-Many: User-stage assignments (as responsible)
@@ -108,12 +108,12 @@ class Usuario(Base, StatusMixin):
         "BitacoraUsuarioEtapa",
         foreign_keys="BitacoraUsuarioEtapa.fk_usuario_etapa",
         back_populates="usuario_responsable",
-        lazy="selectin",
+        lazy="noload",
     )
 
     # One-to-Many: Status change logs
     bitacora_estatus_etapa: Mapped[list["BitacoraEstatusEtapa"]] = relationship(
-        "BitacoraEstatusEtapa", back_populates="usuario", lazy="selectin"
+        "BitacoraEstatusEtapa", back_populates="usuario", lazy="noload"
     )
 
     def __repr__(self) -> str:

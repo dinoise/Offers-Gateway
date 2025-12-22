@@ -36,7 +36,7 @@ class OfertaService:
         """
         self.db = db
         self.rbac_filters = rbac_filters
-        self.rbac = RBACFilter(rbac_filters)
+        self.rbac = RBACFilter(rbac_filters, db=db)  # Pass db session for dynamic lookup
         self.repository = OfertaRepository(db)
 
         self.username = rbac_filters.get('username', 'unknown')

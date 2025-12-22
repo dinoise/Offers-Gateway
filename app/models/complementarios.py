@@ -78,14 +78,14 @@ class Sucursal(Base, StatusMixin):
         "Usuario",
         foreign_keys="Usuario.fk_sucursal",
         back_populates="sucursal",
-        lazy="selectin"
+        lazy="noload"
     )
 
     # Many-to-One: User who created/manages this branch
     usuario_creador: Mapped["Usuario | None"] = relationship(
         "Usuario",
         foreign_keys=[fk_usuario],
-        lazy="selectin"
+        lazy="noload"
     )
 
     def __repr__(self) -> str:

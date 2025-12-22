@@ -6,5 +6,9 @@ for the service layer.
 """
 
 from .oferta_repository import OfertaRepository
+from .rbac_repository import RBACRepository
 
-__all__ = ['OfertaRepository']
+__all__ = [
+    'OfertaRepository',
+    'RBACRepository',
+]
