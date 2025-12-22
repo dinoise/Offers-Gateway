@@ -26,45 +26,38 @@ if TYPE_CHECKING:
     from app.models.catalogos import Etapas
 
 
-class OfertaBitacora(Base, TimestampMixin, UserTrackingMixin):
+class OfertaBitacora(Base):
     """
     Offer audit log.
 
     Tracks all changes to offers, including stage transitions, status changes,
-    financial updates, and other modifications made throughout the credit lifecycle.
+    and other modifications made throughout the credit lifecycle.
     """
 
     __tablename__ = "oferta_bitacora"
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    id_oferta_bitacora: Mapped[int] = mapped_column(
+    pk_bitacora: Mapped[int] = mapped_column(
         Integer, primary_key=True, autoincrement=True
     )
 
     # Foreign Keys
     fk_oferta: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("oferta.id_oferta", name="oferta_bitacora_ibfk_1"), index=True
+        Integer, ForeignKey("oferta.id_oferta", name="fk_oferta_bitacora"), index=True
     )
     fk_usuario: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("usuario.pk_usuario", name="oferta_bitacora_ibfk_2"), index=True
+        Integer, ForeignKey("usuario.pk_usuario", name="fk_usuario_mesa"), index=True
+    )
+    fk_motivo: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("motivos.id_motivo", name="oferta_bitacora_ibfk_1"), index=True
     )
 
     # Change Information
-    etapa_anterior: Mapped[str | None] = mapped_column(String(100))
-    etapa_nueva: Mapped[str | None] = mapped_column(String(100))
-    estatus_anterior: Mapped[str | None] = mapped_column(String(45))
-    estatus_nuevo: Mapped[str | None] = mapped_column(String(45))
-    motivo: Mapped[str | None] = mapped_column(String(255))
-
-    # Detailed Change Log
-    campo_modificado: Mapped[str | None] = mapped_column(String(100))
-    valor_anterior: Mapped[str | None] = mapped_column(Text)
-    valor_nuevo: Mapped[str | None] = mapped_column(Text)
-    descripcion: Mapped[str | None] = mapped_column(Text)
-
-    # Metadata
-    fecha_creacion: Mapped[datetime | None] = mapped_column(DateTime, default=datetime.now)
+    descripcion: Mapped[str | None] = mapped_column(String(1500))
+    fecha_hora: Mapped[datetime | None] = mapped_column(DateTime)
+    etapa: Mapped[str | None] = mapped_column(String(150))
+    estatus: Mapped[str | None] = mapped_column(String(45))
 
     # ==================== RELATIONSHIPS ====================
 
@@ -88,7 +81,7 @@ class OfertaBitacora(Base, TimestampMixin, UserTrackingMixin):
         )
 
 
-class BitacoraUsuarioEtapa(Base, TimestampMixin):
+class BitacoraUsuarioEtapa(Base):
     """
     User-stage assignment audit log.
 
@@ -97,21 +90,21 @@ class BitacoraUsuarioEtapa(Base, TimestampMixin):
     """
 
     __tablename__ = "bitacora_usuario_etapa"
-    __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
+    __table_args__ = {"mysql_charset": "latin1"}
 
     # Primary Key
-    id_bitacora_usuario_etapa: Mapped[int] = mapped_column(
+    id: Mapped[int] = mapped_column(
         Integer, primary_key=True, autoincrement=True
     )
 
     # Foreign Keys
-    fk_oferta: Mapped[int | None] = mapped_column(
+    fk_oferta: Mapped[int] = mapped_column(
         Integer, ForeignKey("oferta.id_oferta", name="bitacora_usuario_etapa_ibfk_1"), index=True
     )
-    fk_etapa: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("etapas.id_etapa", name="bitacora_usuario_etapa_ibfk_2"), index=True
+    fk_estatus_etapa: Mapped[int] = mapped_column(
+        Integer, ForeignKey("estatus_etapa.id", name="bitacora_usuario_etapa_ibfk_2"), index=True
     )
-    fk_usuario: Mapped[int | None] = mapped_column(
+    fk_usuario: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("usuario.pk_usuario", name="bitacora_usuario_etapa_ibfk_3"),
         index=True,
@@ -123,11 +116,9 @@ class BitacoraUsuarioEtapa(Base, TimestampMixin):
     )
 
     # Assignment Information
-    fecha_asignacion: Mapped[datetime | None] = mapped_column(DateTime)
-    fecha_inicio: Mapped[datetime | None] = mapped_column(DateTime)
-    fecha_fin: Mapped[datetime | None] = mapped_column(DateTime)
-    estatus: Mapped[str | None] = mapped_column(String(45))
-    observaciones: Mapped[str | None] = mapped_column(Text)
+    descripcion: Mapped[str] = mapped_column(String(255))
+    fecha_creacion: Mapped[datetime] = mapped_column(DateTime)
+    estatus: Mapped[int] = mapped_column(Integer)
 
     # ==================== RELATIONSHIPS ====================
 
@@ -135,9 +126,6 @@ class BitacoraUsuarioEtapa(Base, TimestampMixin):
     oferta: Mapped["Oferta | None"] = relationship(
         "Oferta", back_populates="bitacora_usuario_etapa", lazy="joined"
     )
-
-    # Many-to-One: Assignment is for a stage
-    etapa: Mapped["Etapas | None"] = relationship("Etapas", lazy="joined")
 
     # Many-to-One: Executor user
     usuario_ejecutor: Mapped["Usuario | None"] = relationship(
@@ -158,14 +146,14 @@ class BitacoraUsuarioEtapa(Base, TimestampMixin):
     def __repr__(self) -> str:
         """String representation."""
         return (
-            f"<BitacoraUsuarioEtapa(id={self.id_bitacora_usuario_etapa}, "
+            f"<BitacoraUsuarioEtapa(id={self.id}, "
             f"oferta_id={self.fk_oferta}, "
-            f"etapa_id={self.fk_etapa}, "
-            f"estatus='{self.estatus}')>"
+            f"descripcion='{self.descripcion}', "
+            f"estatus={self.estatus})>"
         )
 
 
-class BitacoraEstatusEtapa(Base, TimestampMixin):
+class BitacoraEstatusEtapa(Base):
     """
     Stage status change audit log.
 
@@ -174,44 +162,31 @@ class BitacoraEstatusEtapa(Base, TimestampMixin):
     """
 
     __tablename__ = "bitacora_estatus_etapa"
-    __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
+    __table_args__ = {"mysql_charset": "latin1"}
 
     # Primary Key
-    id_bitacora_estatus_etapa: Mapped[int] = mapped_column(
+    id: Mapped[int] = mapped_column(
         Integer, primary_key=True, autoincrement=True
     )
 
     # Foreign Keys
-    fk_oferta: Mapped[int | None] = mapped_column(
+    fk_estatus_etapa: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("oferta.id_oferta", name="bitacora_estatus_etapa_ibfk_1"),
+        ForeignKey("estatus_etapa.id", name="bitacora_estatus_etapa_ibfk_1"),
         index=True,
     )
-    fk_etapa: Mapped[int | None] = mapped_column(
+    fk_usuario: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("etapas.id_etapa", name="bitacora_estatus_etapa_ibfk_2"),
-        index=True,
-    )
-    fk_usuario: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("usuario.pk_usuario", name="bitacora_estatus_etapa_ibfk_3"),
+        ForeignKey("usuario.pk_usuario", name="bitacora_estatus_etapa_ibfk_2"),
         index=True,
     )
 
     # Status Change Information
-    estatus_anterior: Mapped[str | None] = mapped_column(String(45))
-    estatus_nuevo: Mapped[str | None] = mapped_column(String(45))
-    fecha_cambio: Mapped[datetime | None] = mapped_column(DateTime)
-    razon_cambio: Mapped[str | None] = mapped_column(Text)
-    observaciones: Mapped[str | None] = mapped_column(Text)
+    comentarios: Mapped[str] = mapped_column(String(255))
+    fecha_creacion: Mapped[datetime] = mapped_column(DateTime)
+    estatus: Mapped[int] = mapped_column(Integer)
 
     # ==================== RELATIONSHIPS ====================
-
-    # Many-to-One: Status change belongs to an offer
-    oferta: Mapped["Oferta | None"] = relationship("Oferta", lazy="joined")
-
-    # Many-to-One: Status change is for a stage
-    etapa: Mapped["Etapas | None"] = relationship("Etapas", lazy="joined")
 
     # Many-to-One: Status change made by a user
     usuario: Mapped["Usuario | None"] = relationship(
@@ -221,14 +196,14 @@ class BitacoraEstatusEtapa(Base, TimestampMixin):
     def __repr__(self) -> str:
         """String representation."""
         return (
-            f"<BitacoraEstatusEtapa(id={self.id_bitacora_estatus_etapa}, "
-            f"oferta_id={self.fk_oferta}, "
-            f"etapa_id={self.fk_etapa}, "
-            f"cambio='{self.estatus_anterior}' -> '{self.estatus_nuevo}')>"
+            f"<BitacoraEstatusEtapa(id={self.id}, "
+            f"estatus_etapa_id={self.fk_estatus_etapa}, "
+            f"comentarios='{self.comentarios}', "
+            f"estatus={self.estatus})>"
         )
 
 
-class PersonaBitacora(Base, TimestampMixin, UserTrackingMixin):
+class PersonaBitacora(Base):
     """
     Person audit log.
 
@@ -237,32 +212,26 @@ class PersonaBitacora(Base, TimestampMixin, UserTrackingMixin):
     """
 
     __tablename__ = "persona_bitacora"
-    __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
+    __table_args__ = {"mysql_charset": "latin1", "mysql_collate": "latin1_bin"}
 
     # Primary Key
     id_persona_bitacora: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True, autoincrement=True
+        Integer, primary_key=True, autoincrement=True
     )
 
     # Foreign Keys
     fk_persona: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("persona.id_persona", name="persona_bitacora_ibfk_1"), index=True
+        BigInteger, ForeignKey("persona.id_persona", name="fk_persona_relacion"), index=True
     )
     fk_usuario: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("usuario.pk_usuario", name="persona_bitacora_ibfk_2"), index=True
+        Integer, ForeignKey("usuario.pk_usuario", name="fk_usuario_relacion"), index=True
     )
 
     # Change Information
-    campo_modificado: Mapped[str | None] = mapped_column(String(100))
-    valor_anterior: Mapped[str | None] = mapped_column(Text)
-    valor_nuevo: Mapped[str | None] = mapped_column(Text)
-    descripcion: Mapped[str | None] = mapped_column(Text)
-
-    # Change Type
-    tipo_cambio: Mapped[str | None] = mapped_column(String(45))  # INSERT, UPDATE, DELETE
-
-    # Metadata
-    fecha_creacion: Mapped[datetime | None] = mapped_column(DateTime, default=datetime.now)
+    fecha_hora: Mapped[datetime | None] = mapped_column(DateTime)
+    numero_promotor: Mapped[str | None] = mapped_column(String(200))
+    persona_json: Mapped[str | None] = mapped_column(String(5000))
+    tipo_movimiento: Mapped[str | None] = mapped_column(String(50))
 
     # ==================== RELATIONSHIPS ====================
 
@@ -281,6 +250,6 @@ class PersonaBitacora(Base, TimestampMixin, UserTrackingMixin):
         return (
             f"<PersonaBitacora(id={self.id_persona_bitacora}, "
             f"persona_id={self.fk_persona}, "
-            f"campo='{self.campo_modificado}', "
-            f"fecha='{self.fecha_creacion}')>"
+            f"tipo='{self.tipo_movimiento}', "
+            f"fecha='{self.fecha_hora}')>"
         )

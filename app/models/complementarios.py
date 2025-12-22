@@ -134,49 +134,77 @@ class Distribuidor(Base, StatusMixin):
         )
 
 
-class PersonaAdicionales(Base, TimestampMixin):
+class PersonaAdicionales(Base):
     """
     Additional person information.
 
-    Stores supplementary data for persons such as employment details,
-    family information, and other extended attributes.
+    Stores supplementary data for persons such as references, address,
+    employment, banking details, and other extended attributes.
     """
 
     __tablename__ = "persona_adicionales"
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    id_persona_adicional: Mapped[int] = mapped_column(
+    id_adicionales: Mapped[int] = mapped_column(
         Integer, primary_key=True, autoincrement=True
     )
 
     # Foreign Key
     fk_persona: Mapped[int | None] = mapped_column(
         BigInteger,
-        ForeignKey("persona.id_persona", name="persona_adicionales_ibfk_1"),
+        ForeignKey("persona.id_persona", name="fk_persona"),
         index=True,
-        unique=True,
     )
 
-    # Employment Information
-    ocupacion: Mapped[str | None] = mapped_column(String(100))
-    sector_economico: Mapped[str | None] = mapped_column(String(100))
-    empresa: Mapped[str | None] = mapped_column(String(255))
-    tiempo_experiencia: Mapped[int | None] = mapped_column(Integer)  # In months
-    puesto: Mapped[str | None] = mapped_column(String(150))
-
-    # Financial Information
-    ingreso_mensual_adicional: Mapped[Numeric | None] = mapped_column(Numeric(12, 2))
-    patrimonio_neto: Mapped[Numeric | None] = mapped_column(Numeric(12, 2))
-
-    # Family Information
+    # Personal Information
+    nacionalidad: Mapped[str | None] = mapped_column(String(45))
     estado_civil: Mapped[str | None] = mapped_column(String(45))
-    numero_dependientes: Mapped[int | None] = mapped_column(Integer)
-    personas_a_cargo: Mapped[str | None] = mapped_column(Text)
+    estudios: Mapped[str | None] = mapped_column(String(200))
 
-    # Additional Details
-    referencias_personales: Mapped[str | None] = mapped_column(Text)
-    observaciones: Mapped[str | None] = mapped_column(Text)
+    # References
+    nombre_referencia1: Mapped[str | None] = mapped_column(String(250))
+    apellido_paterno_referencia1: Mapped[str | None] = mapped_column(String(100))
+    apellido_materno_referencia1: Mapped[str | None] = mapped_column(String(100))
+    parentezco_referencia1: Mapped[str | None] = mapped_column(String(100))
+    telefono_referencia1: Mapped[str | None] = mapped_column(String(45))
+
+    nombre_referencia2: Mapped[str | None] = mapped_column(String(45))
+    apellido_paterno_referencia2: Mapped[str | None] = mapped_column(String(100))
+    apellido_materno_referencia2: Mapped[str | None] = mapped_column(String(100))
+    parentezco_referencia2: Mapped[str | None] = mapped_column(String(45))
+    telefono_referencia2: Mapped[str | None] = mapped_column(String(45))
+
+    # Banking Information
+    metodo_pago: Mapped[str | None] = mapped_column(String(45))
+    clabe: Mapped[str | None] = mapped_column(String(45))
+    banco: Mapped[str | None] = mapped_column(String(45))
+
+    # Address Information
+    pais_domicilio: Mapped[str | None] = mapped_column(String(45))
+    calle: Mapped[str | None] = mapped_column(String(45))
+    calle_numero_adic: Mapped[str | None] = mapped_column(String(45))
+    codigo_postal_adic: Mapped[str | None] = mapped_column(String(45))
+    adicionales_colonia: Mapped[str | None] = mapped_column(String(100))
+    municipio_delegacion: Mapped[str | None] = mapped_column(String(150))
+    entidad: Mapped[str | None] = mapped_column(String(150))
+    entre_calles: Mapped[str | None] = mapped_column(String(500))
+    tipo_vivienda: Mapped[str | None] = mapped_column(String(150))
+
+    # SEPOMEX IDs
+    id_sepomex_estado_adicionales: Mapped[int | None] = mapped_column(Integer)
+    id_sepomex_municipio_adicionales: Mapped[int | None] = mapped_column(Integer)
+    id_sepomex_colonia_adicionales: Mapped[int | None] = mapped_column(Integer)
+
+    # Employment Information
+    ocupacion: Mapped[str | None] = mapped_column(String(150))
+    empresa: Mapped[str | None] = mapped_column(String(100))
+    puesto: Mapped[str | None] = mapped_column(String(100))
+    telefono_empresa: Mapped[str | None] = mapped_column(String(150))
+    tipo_colocacion: Mapped[str | None] = mapped_column(String(150))
+
+    # Status
+    estatus: Mapped[int | None] = mapped_column(Integer)
 
     # ==================== RELATIONSHIPS ====================
 
@@ -188,13 +216,13 @@ class PersonaAdicionales(Base, TimestampMixin):
     def __repr__(self) -> str:
         """String representation."""
         return (
-            f"<PersonaAdicionales(id={self.id_persona_adicional}, "
+            f"<PersonaAdicionales(id={self.id_adicionales}, "
             f"persona_id={self.fk_persona}, "
             f"ocupacion='{self.ocupacion}')>"
         )
 
 
-class PersonaBuro(Base, TimestampMixin):
+class PersonaBuro(Base):
     """
     Person credit bureau data (Buro de Credito).
 
@@ -209,35 +237,22 @@ class PersonaBuro(Base, TimestampMixin):
     pk_buro: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Key
-    fk_persona: Mapped[int | None] = mapped_column(
+    fk_persona: Mapped[int] = mapped_column(
         BigInteger,
-        ForeignKey("persona.id_persona", name="persona_buro_ibfk_1"),
+        ForeignKey("persona.id_persona", name="fk_persona_buro_persona1"),
         index=True,
         unique=True,
     )
 
-    # Inquiry Information
-    fecha_consulta: Mapped[datetime | None] = mapped_column(DateTime)
-    respuesta_buro: Mapped[str | None] = mapped_column(Text)
+    # Buro Information
+    id_unykoo: Mapped[str | None] = mapped_column(String(55))
+    fecha_consulta: Mapped[Date | None] = mapped_column(Date)
+    respuesta_buro: Mapped[str | None] = mapped_column(String(200))
     codigo_respuesta: Mapped[str | None] = mapped_column(String(45))
-
-    # Credit Score & Rating
-    score: Mapped[int | None] = mapped_column(Integer)
-    calificacion: Mapped[str | None] = mapped_column(String(45))
-
-    # Credit History
-    numero_creditos_activos: Mapped[int | None] = mapped_column(Integer)
-    numero_creditos_vencidos: Mapped[int | None] = mapped_column(Integer)
-    credito_maximo: Mapped[Numeric | None] = mapped_column(Numeric(12, 2))
-    credito_vigente: Mapped[Numeric | None] = mapped_column(Numeric(12, 2))
-    saldo_vencido: Mapped[Numeric | None] = mapped_column(Numeric(12, 2))
-
-    # PEP (Persona Expuesta Políticamente)
-    es_pep: Mapped[int | None] = mapped_column(Integer)
-
-    # Additional Flags
-    pf_s2: Mapped[int | None] = mapped_column(Integer)
-    pf_caso_ficticio: Mapped[str | None] = mapped_column(String(255))
+    bc_score: Mapped[str | None] = mapped_column(String(45))
+    ingreso_mensual: Mapped[str | None] = mapped_column(String(45))
+    respuesta_json: Mapped[str | None] = mapped_column(Text)  # JSON type stored as text
+    estatus: Mapped[str | None] = mapped_column(String(45))
 
     # ==================== RELATIONSHIPS ====================
 
@@ -251,12 +266,11 @@ class PersonaBuro(Base, TimestampMixin):
         return (
             f"<PersonaBuro(pk={self.pk_buro}, "
             f"persona_id={self.fk_persona}, "
-            f"score={self.score}, "
-            f"calificacion='{self.calificacion}')>"
+            f"score='{self.bc_score}')>"
         )
 
 
-class PersonaQuash(Base, TimestampMixin):
+class PersonaQuash(Base):
     """
     Person Quash scoring data.
 
@@ -265,7 +279,7 @@ class PersonaQuash(Base, TimestampMixin):
     """
 
     __tablename__ = "persona_quash"
-    __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
+    __table_args__ = {"mysql_charset": "latin1"}
 
     # Primary Key
     id_persona_quash: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -275,26 +289,20 @@ class PersonaQuash(Base, TimestampMixin):
         BigInteger,
         ForeignKey("persona.id_persona", name="persona_quash_ibfk_1"),
         index=True,
-        unique=True,
     )
 
-    # Inquiry Information
+    # Quash Information
     fecha_consulta: Mapped[datetime | None] = mapped_column(DateTime)
-    respuesta_quash: Mapped[str | None] = mapped_column(Text)
-    codigo_respuesta: Mapped[str | None] = mapped_column(String(45))
-
-    # Quash Scoring
-    score_quash: Mapped[int | None] = mapped_column(Integer)
-    calificacion_riesgo: Mapped[str | None] = mapped_column(String(45))
-    probabilidad_fraude: Mapped[Numeric | None] = mapped_column(Numeric(5, 2))
-
-    # Risk Assessment
-    linea_credito_recomendada: Mapped[Numeric | None] = mapped_column(Numeric(12, 2))
-    plazo_recomendado: Mapped[int | None] = mapped_column(Integer)
-    tasa_recomendada: Mapped[Numeric | None] = mapped_column(Numeric(5, 2))
-
-    # Additional Information
-    comentarios_quash: Mapped[str | None] = mapped_column(Text)
+    applicant_id: Mapped[str | None] = mapped_column(String(255))
+    approval_score: Mapped[str | None] = mapped_column(String(30))
+    rescue_segment: Mapped[str | None] = mapped_column(String(100))
+    reglas: Mapped[str | None] = mapped_column(String(100))
+    info_obs: Mapped[str | None] = mapped_column(String(100))
+    label: Mapped[str | None] = mapped_column(String(100))
+    edad_rule: Mapped[str | None] = mapped_column(String(100))
+    score_rule: Mapped[str | None] = mapped_column(String(100))
+    mops_rule: Mapped[str | None] = mapped_column(String(100))
+    estatus: Mapped[int | None] = mapped_column(Integer)
 
     # ==================== RELATIONSHIPS ====================
 
@@ -308,12 +316,11 @@ class PersonaQuash(Base, TimestampMixin):
         return (
             f"<PersonaQuash(id={self.id_persona_quash}, "
             f"persona_id={self.fk_persona}, "
-            f"score={self.score_quash}, "
-            f"riesgo='{self.calificacion_riesgo}')>"
+            f"score='{self.approval_score}')>"
         )
 
 
-class PersonaCirculo(Base, TimestampMixin):
+class PersonaCirculo(Base):
     """
     Person Círculo de Crédito scoring data.
 
@@ -322,10 +329,10 @@ class PersonaCirculo(Base, TimestampMixin):
     """
 
     __tablename__ = "persona_circulo"
-    __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
+    __table_args__ = {"mysql_charset": "latin1"}
 
     # Primary Key
-    id_persona_circulo: Mapped[BigInteger] = mapped_column(
+    id_persona_circulo: Mapped[int] = mapped_column(
         BigInteger, primary_key=True, autoincrement=True
     )
 
@@ -334,30 +341,13 @@ class PersonaCirculo(Base, TimestampMixin):
         BigInteger,
         ForeignKey("persona.id_persona", name="persona_circulo_ibfk_1"),
         index=True,
-        unique=True,
     )
 
-    # Inquiry Information
+    # Círculo Information
     fecha_consulta: Mapped[datetime | None] = mapped_column(DateTime)
-    respuesta_circulo: Mapped[str | None] = mapped_column(Text)
-    codigo_respuesta: Mapped[str | None] = mapped_column(String(45))
-
-    # Credit Scoring
-    score_circulo: Mapped[int | None] = mapped_column(Integer)
-    calificacion: Mapped[str | None] = mapped_column(String(45))
-
-    # Credit History
-    numero_cuentas_activas: Mapped[int | None] = mapped_column(Integer)
-    numero_cuentas_vencidas: Mapped[int | None] = mapped_column(Integer)
-    saldo_total: Mapped[Numeric | None] = mapped_column(Numeric(12, 2))
-    saldo_vencido: Mapped[Numeric | None] = mapped_column(Numeric(12, 2))
-
-    # Payment Pattern
-    dias_atraso_maximo: Mapped[int | None] = mapped_column(Integer)
-    promedio_dias_pago: Mapped[int | None] = mapped_column(Integer)
-
-    # Additional Information
-    comentarios_circulo: Mapped[str | None] = mapped_column(Text)
+    respuesta_json: Mapped[str | None] = mapped_column(Text)  # JSON type stored as text
+    id_unykoo: Mapped[str | None] = mapped_column(String(50))
+    estatus: Mapped[int | None] = mapped_column(Integer)
 
     # ==================== RELATIONSHIPS ====================
 
@@ -371,6 +361,5 @@ class PersonaCirculo(Base, TimestampMixin):
         return (
             f"<PersonaCirculo(id={self.id_persona_circulo}, "
             f"persona_id={self.fk_persona}, "
-            f"score={self.score_circulo}, "
-            f"calificacion='{self.calificacion}')>"
+            f"unykoo='{self.id_unykoo}')>"
         )
