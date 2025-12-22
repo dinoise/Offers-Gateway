@@ -208,9 +208,9 @@ class PersonaAdicionales(Base):
 
     # ==================== RELATIONSHIPS ====================
 
-    # One-to-One: Additional info belongs to a person
+    # Many-to-One: Additional info belongs to a person
     persona: Mapped["Persona | None"] = relationship(
-        "Persona", back_populates="adicionales", uselist=False, lazy="joined"
+        "Persona", back_populates="adicionales", lazy="noload"
     )
 
     def __repr__(self) -> str:
@@ -256,9 +256,9 @@ class PersonaBuro(Base):
 
     # ==================== RELATIONSHIPS ====================
 
-    # One-to-One: Bureau data belongs to a person
+    # Many-to-One: Bureau data belongs to a person (One-to-One enforced by UNIQUE constraint)
     persona: Mapped["Persona | None"] = relationship(
-        "Persona", back_populates="buro", uselist=False, lazy="joined"
+        "Persona", back_populates="buro", lazy="noload"
     )
 
     def __repr__(self) -> str:
@@ -306,9 +306,9 @@ class PersonaQuash(Base):
 
     # ==================== RELATIONSHIPS ====================
 
-    # One-to-One: Quash data belongs to a person
+    # Many-to-One: Quash data belongs to a person
     persona: Mapped["Persona | None"] = relationship(
-        "Persona", back_populates="quash", uselist=False, lazy="joined"
+        "Persona", back_populates="quash", lazy="noload"
     )
 
     def __repr__(self) -> str:
@@ -351,9 +351,9 @@ class PersonaCirculo(Base):
 
     # ==================== RELATIONSHIPS ====================
 
-    # One-to-One: Círculo data belongs to a person
+    # Many-to-One: Círculo data belongs to a person
     persona: Mapped["Persona | None"] = relationship(
-        "Persona", back_populates="circulo", uselist=False, lazy="joined"
+        "Persona", back_populates="circulo", lazy="noload"
     )
 
     def __repr__(self) -> str:

@@ -94,37 +94,37 @@ class Persona(Base, StatusMixin):
 
     # One-to-Many: Person can have multiple offers
     ofertas: Mapped[list["Oferta"]] = relationship(
-        "Oferta", back_populates="persona", lazy="selectin"
+        "Oferta", back_populates="persona", lazy="noload"
     )
 
-    # One-to-One: Additional information
-    adicionales: Mapped["PersonaAdicionales | None"] = relationship(
-        "PersonaAdicionales", back_populates="persona", uselist=False, lazy="selectin"
+    # One-to-Many: Additional information (can have multiple records)
+    adicionales: Mapped[list["PersonaAdicionales"]] = relationship(
+        "PersonaAdicionales", back_populates="persona", lazy="noload"
     )
 
-    # One-to-One: Buro de Crédito (UNIQUE constraint)
+    # One-to-One: Buro de Crédito (has UNIQUE constraint on fk_persona)
     buro: Mapped["PersonaBuro | None"] = relationship(
-        "PersonaBuro", back_populates="persona", uselist=False, lazy="selectin"
+        "PersonaBuro", back_populates="persona", uselist=False, lazy="noload"
     )
 
-    # One-to-One: Quash scoring
-    quash: Mapped["PersonaQuash | None"] = relationship(
-        "PersonaQuash", back_populates="persona", uselist=False, lazy="selectin"
+    # One-to-Many: Quash scoring (can have multiple inquiries)
+    quash: Mapped[list["PersonaQuash"]] = relationship(
+        "PersonaQuash", back_populates="persona", lazy="noload"
     )
 
-    # One-to-One: Círculo de Crédito
-    circulo: Mapped["PersonaCirculo | None"] = relationship(
-        "PersonaCirculo", back_populates="persona", uselist=False, lazy="selectin"
+    # One-to-Many: Círculo de Crédito (can have multiple inquiries)
+    circulo: Mapped[list["PersonaCirculo"]] = relationship(
+        "PersonaCirculo", back_populates="persona", lazy="noload"
     )
 
     # One-to-Many: Documents
     documentos: Mapped[list["PersonaDocumentos"]] = relationship(
-        "PersonaDocumentos", back_populates="persona", lazy="selectin"
+        "PersonaDocumentos", back_populates="persona", lazy="noload"
     )
 
     # One-to-Many: Audit log
     bitacora: Mapped[list["PersonaBitacora"]] = relationship(
-        "PersonaBitacora", back_populates="persona", lazy="selectin"
+        "PersonaBitacora", back_populates="persona", lazy="noload"
     )
 
     def __repr__(self) -> str:
