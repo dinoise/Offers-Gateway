@@ -58,6 +58,9 @@ from app.models.complementarios import (
     PersonaCirculo,
 )
 
+# Geographic Hierarchy
+from app.models.nivel import Nivel, Entidad, UsuarioNivel
+
 __all__ = [
     # Base
     "Base",
@@ -93,4 +96,8 @@ __all__ = [
     "PersonaBuro",
     "PersonaQuash",
     "PersonaCirculo",
+    # Geographic Hierarchy
+    "Nivel",
+    "Entidad",
+    "UsuarioNivel",
 ]

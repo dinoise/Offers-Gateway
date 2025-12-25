@@ -21,6 +21,7 @@ if TYPE_CHECKING:
         BitacoraUsuarioEtapa,
         BitacoraEstatusEtapa,
     )
+    from app.models.nivel import UsuarioNivel
 
 
 class Usuario(Base, StatusMixin):
@@ -114,6 +115,14 @@ class Usuario(Base, StatusMixin):
     # One-to-Many: Status change logs
     bitacora_estatus_etapa: Mapped[list["BitacoraEstatusEtapa"]] = relationship(
         "BitacoraEstatusEtapa", back_populates="usuario", lazy="noload"
+    )
+
+    # One-to-Many: Geographic level assignments
+    niveles_asignados: Mapped[list["UsuarioNivel"]] = relationship(
+        "UsuarioNivel",
+        foreign_keys="UsuarioNivel.fk_usuario",
+        back_populates="usuario",
+        lazy="noload"
     )
 
     def __repr__(self) -> str:
