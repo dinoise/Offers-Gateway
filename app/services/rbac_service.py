@@ -10,18 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories.rbac_repository import RBACRepository
 from app.core.logging import get_logger
-from app.core.rbac_config import (
-    get_hierarchy_level,
-    get_data_scope,
-    get_geographic_scope_level,
-    get_role_name,
-    can_access_resource
-)
-from app.core.nivel_config import (
-    map_nivel_to_hierarchy,
-    combine_hierarchy_levels,
-    get_nivel_name_by_hierarchy
-)
+from app.core.rbac_config import RBACConfig, get_rbac_config
+from app.core.nivel_config import NivelConfig, get_nivel_config
 from app.schemas.rbac import (
     RBACContext,
     RBACContextResponse,
@@ -36,15 +26,24 @@ logger = get_logger(__name__)
 class RBACService:
     """Service for RBAC business logic."""
 
-    def __init__(self, db: AsyncSession):
+    def __init__(
+        self,
+        db: AsyncSession,
+        rbac_config: Optional[RBACConfig] = None,
+        nivel_config: Optional[NivelConfig] = None
+    ):
         """
-        Initialize service with database session.
+        Initialize service with database session and configurations.
 
         Args:
             db: AsyncSession for database operations
+            rbac_config: RBAC configuration instance (uses singleton if not provided)
+            nivel_config: Nivel configuration instance (uses singleton if not provided)
         """
         self.db = db
         self.repository = RBACRepository(db)
+        self.rbac_config = rbac_config or get_rbac_config()
+        self.nivel_config = nivel_config or get_nivel_config()
 
     async def get_user_context(self, username: str) -> RBACContextResponse | ErrorResponse:
         """
@@ -75,8 +74,8 @@ class RBACService:
 
         # 1. Get hierarchy level from role
         role_ids = [usuario.fk_rol] if usuario.fk_rol else []
-        role_hierarchy_level = get_hierarchy_level(role_ids)
-        role_name = get_role_name(usuario.fk_rol) if usuario.fk_rol else "Unknown"
+        role_hierarchy_level = self.rbac_config.get_hierarchy_level(role_ids)
+        role_name = self.rbac_config.get_role_name(usuario.fk_rol) if usuario.fk_rol else "Unknown"
 
         # 2. Get geographic level assignment (usuario_nivel)
         nivel_data = await self.repository.get_usuario_nivel(usuario.pk_usuario)
@@ -85,7 +84,7 @@ class RBACService:
 
         if nivel_data:
             usuario_nivel, entidad, nivel = nivel_data
-            geo_hierarchy_level = map_nivel_to_hierarchy(entidad.fk_nivel)
+            geo_hierarchy_level = self.nivel_config.map_nivel_to_hierarchy(entidad.fk_nivel)
 
             nivel_geografico = {
                 "id_entidad": entidad.id_entidad,
@@ -102,15 +101,15 @@ class RBACService:
             )
 
         # 3. Combine role and geographic levels
-        final_hierarchy_level, level_source = combine_hierarchy_levels(
+        final_hierarchy_level, level_source = self.nivel_config.combine_hierarchy_levels(
             role_hierarchy_level,
             geo_hierarchy_level,
             strategy="priority_geographic"  # Use geographic if available
         )
 
         # 4. Calculate data and geographic scope based on final level
-        data_scope = get_data_scope([usuario.fk_rol] if usuario.fk_rol else [])
-        geographic_scope = get_geographic_scope_level([usuario.fk_rol] if usuario.fk_rol else [])
+        data_scope = self.rbac_config.get_data_scope([usuario.fk_rol] if usuario.fk_rol else [])
+        geographic_scope = self.rbac_config.get_geographic_scope_level([usuario.fk_rol] if usuario.fk_rol else [])
 
         # Build RBAC context
         context = RBACContext(
@@ -171,8 +170,8 @@ class RBACService:
 
         # Calculate access
         role_ids = [role_id] if role_id else []
-        hierarchy_level = get_hierarchy_level(role_ids)
-        has_access = can_access_resource(role_ids, resource_type)
+        hierarchy_level = self.rbac_config.get_hierarchy_level(role_ids)
+        has_access = self.rbac_config.can_access_resource(role_ids, resource_type)
 
         # Build validation result
         message = f"User {'has' if has_access else 'does not have'} access to {resource_type}"

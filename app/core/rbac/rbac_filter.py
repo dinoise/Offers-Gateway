@@ -16,7 +16,7 @@ from sqlalchemy.sql import and_, or_
 
 from app.core.config import settings
 from app.core.logging import get_logger
-from app.core.rbac_config import get_hierarchy_level, get_data_scope, get_geographic_scope_level
+from app.core.rbac_config import RBACConfig, get_rbac_config
 from app.models import Oferta, Usuario, Sucursal, Distribuidor
 
 logger = get_logger(__name__)
@@ -76,15 +76,22 @@ class RBACFilter:
     Performs dynamic role lookup from database if not provided in context.
     """
 
-    def __init__(self, rbac_context: Dict[str, Any], db: Optional[AsyncSession] = None):
+    def __init__(
+        self,
+        rbac_context: Dict[str, Any],
+        db: Optional[AsyncSession] = None,
+        rbac_config: Optional[RBACConfig] = None
+    ):
         """
         Initialize RBAC filter.
 
         Args:
             rbac_context: Dict with user's RBAC context (from extract_rbac_filters)
             db: Optional AsyncSession for dynamic role lookup
+            rbac_config: RBAC configuration instance (uses singleton if not provided)
         """
         self.db = db
+        self.rbac_config = rbac_config or get_rbac_config()
         self.username = rbac_context.get('username')
         self.hierarchy_level = rbac_context.get('hierarchy_level')
         self.data_scope = rbac_context.get('data_scope')
@@ -141,16 +148,20 @@ class RBACFilter:
             # Calculate hierarchy level if not provided
             if not self.hierarchy_level:
                 role_ids = [usuario.fk_rol] if usuario.fk_rol else []
-                self.hierarchy_level = get_hierarchy_level(role_ids)
+                self.hierarchy_level = self.rbac_config.get_hierarchy_level(role_ids)
                 self.role_ids = role_ids
 
             # Calculate data scope if not provided
             if not self.data_scope:
-                self.data_scope = get_data_scope(self.role_ids or [usuario.fk_rol] if usuario.fk_rol else [])
+                self.data_scope = self.rbac_config.get_data_scope(
+                    self.role_ids or [usuario.fk_rol] if usuario.fk_rol else []
+                )
 
             # Calculate geographic scope if not provided
             if not self.geographic_scope:
-                self.geographic_scope = get_geographic_scope_level(self.role_ids or [usuario.fk_rol] if usuario.fk_rol else [])
+                self.geographic_scope = self.rbac_config.get_geographic_scope_level(
+                    self.role_ids or [usuario.fk_rol] if usuario.fk_rol else []
+                )
 
             logger.info(
                 f"Loaded user context from DB: user_pk={self.user_pk}, "
