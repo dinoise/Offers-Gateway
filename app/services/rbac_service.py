@@ -17,6 +17,11 @@ from app.core.rbac_config import (
     get_role_name,
     can_access_resource
 )
+from app.core.nivel_config import (
+    map_nivel_to_hierarchy,
+    combine_hierarchy_levels,
+    get_nivel_name_by_hierarchy
+)
 from app.schemas.rbac import (
     RBACContext,
     RBACContextResponse,
@@ -68,12 +73,44 @@ class RBACService:
 
         usuario, sucursal = user_data
 
-        # Build role context
+        # 1. Get hierarchy level from role
         role_ids = [usuario.fk_rol] if usuario.fk_rol else []
-        hierarchy_level = get_hierarchy_level(role_ids)
-        data_scope = get_data_scope(role_ids)
-        geographic_scope = get_geographic_scope_level(role_ids)
+        role_hierarchy_level = get_hierarchy_level(role_ids)
         role_name = get_role_name(usuario.fk_rol) if usuario.fk_rol else "Unknown"
+
+        # 2. Get geographic level assignment (usuario_nivel)
+        nivel_data = await self.repository.get_usuario_nivel(usuario.pk_usuario)
+        nivel_geografico = None
+        geo_hierarchy_level = None
+
+        if nivel_data:
+            usuario_nivel, entidad, nivel = nivel_data
+            geo_hierarchy_level = map_nivel_to_hierarchy(entidad.fk_nivel)
+
+            nivel_geografico = {
+                "id_entidad": entidad.id_entidad,
+                "nombre_entidad": entidad.nombre,
+                "fk_nivel": entidad.fk_nivel,
+                "nivel_nombre": nivel.nombre,
+                "hierarchy_level_geografico": geo_hierarchy_level,
+                "id_parent": entidad.id_parent,
+            }
+
+            logger.info(
+                f"Geographic assignment found: {entidad.nombre} "
+                f"(nivel={nivel.nombre}, geo_level={geo_hierarchy_level})"
+            )
+
+        # 3. Combine role and geographic levels
+        final_hierarchy_level, level_source = combine_hierarchy_levels(
+            role_hierarchy_level,
+            geo_hierarchy_level,
+            strategy="priority_geographic"  # Use geographic if available
+        )
+
+        # 4. Calculate data and geographic scope based on final level
+        data_scope = get_data_scope([usuario.fk_rol] if usuario.fk_rol else [])
+        geographic_scope = get_geographic_scope_level([usuario.fk_rol] if usuario.fk_rol else [])
 
         # Build RBAC context
         context = RBACContext(
@@ -81,16 +118,22 @@ class RBACService:
             user_pk=usuario.pk_usuario,
             role_id=usuario.fk_rol,
             role_name=role_name,
-            hierarchy_level=hierarchy_level,
+            hierarchy_level=final_hierarchy_level,
+            hierarchy_level_source=level_source,
+            hierarchy_level_role=role_hierarchy_level,
+            hierarchy_level_geografico=geo_hierarchy_level,
             data_scope=data_scope,
             geographic_scope=geographic_scope,
             sucursal_id=usuario.fk_sucursal,
             distribuidor_id=sucursal.fk_distribuidor if sucursal else None,
+            nivel_asignado=nivel_geografico,
             estatus=usuario.estatus,
         )
 
         logger.info(
-            f"RBAC context retrieved: {username} → level={hierarchy_level}, "
+            f"RBAC context retrieved: {username} → "
+            f"final_level={final_hierarchy_level} (source={level_source}), "
+            f"role_level={role_hierarchy_level}, geo_level={geo_hierarchy_level}, "
             f"role={role_name}, sucursal={usuario.fk_sucursal}"
         )
 
