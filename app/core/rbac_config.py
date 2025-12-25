@@ -2,15 +2,13 @@
 RBAC Configuration and Helpers.
 
 Maps roles to hierarchy levels and provides utility functions
-for role-based access control based on agent_config.json.
+for role-based access control using Pydantic models.
 """
 
-import json
-from pathlib import Path
 from typing import Dict, List, Optional
-from functools import lru_cache
 
 from app.core.logging import get_logger
+from app.core.rbac_models import RBACSettings, get_rbac_settings
 
 logger = get_logger(__name__)
 
@@ -19,67 +17,19 @@ class RBACConfig:
     """
     Role-Based Access Control configuration.
 
-    Loads role hierarchy from agent_config.json and provides
-    methods for hierarchy level calculation and access control.
+    Uses Pydantic Settings for type-safe configuration management.
+    Replaces legacy agent_config.json approach.
     """
 
-    def __init__(self, config_path: Optional[Path] = None):
+    def __init__(self, settings: Optional[RBACSettings] = None):
         """
         Initialize RBAC configuration.
 
         Args:
-            config_path: Path to agent_config.json, defaults to app/core/agent_config.json
+            settings: RBACSettings instance (uses singleton if not provided)
         """
-        self.config_path = config_path or Path(__file__).parent / "agent_config.json"
-        self._config: Optional[dict] = None
-        logger.debug(f"RBACConfig initialized with config_path={self.config_path}")
-
-    @property
-    def config(self) -> dict:
-        """
-        Lazy-load configuration from file.
-
-        Returns:
-            Configuration dictionary
-        """
-        if self._config is None:
-            self._config = self._load_config()
-        return self._config
-
-    def _load_config(self) -> dict:
-        """
-        Load agent configuration with role hierarchy.
-
-        Returns:
-            Dict with role hierarchy configuration
-        """
-        if not self.config_path.exists():
-            logger.warning(
-                f"Agent config not found at {self.config_path}, using default config"
-            )
-            return self._get_default_config()
-
-        try:
-            with open(self.config_path, 'r', encoding='utf-8') as f:
-                config = json.load(f)
-                logger.info("Agent config loaded successfully")
-                return config
-        except Exception as e:
-            logger.error(f"Error loading agent config: {e}")
-            return self._get_default_config()
-
-    def _get_default_config(self) -> dict:
-        """Default role configuration if file not found."""
-        return {
-            "role_hierarchy_config": {
-                "role_details": {
-                    "10": {"name": "ADMINISTRADOR", "level": 1},
-                    "32": {"name": "DIRECTOR", "level": 1},
-                    "8": {"name": "GERENTE MESA CONTROL", "level": 2},
-                    "4": {"name": "PROMOTOR", "level": 8},
-                }
-            }
-        }
+        self.settings = settings or get_rbac_settings()
+        logger.debug("RBACConfig initialized with Pydantic Settings")
 
     def get_hierarchy_level(self, role_ids: List[int]) -> int:
         """
@@ -97,18 +47,16 @@ class RBACConfig:
             logger.warning("No role_ids provided, defaulting to level 9")
             return 9  # Lowest privilege by default
 
-        role_details = self.config.get("role_hierarchy_config", {}).get("role_details", {})
-
         # Find the LOWEST level number (highest authority)
         min_level = 9
         for role_id in role_ids:
             role_str = str(role_id)
-            if role_str in role_details:
-                level = role_details[role_str].get("level", 9)
+            if role_str in self.settings.role_details:
+                role_detail = self.settings.role_details[role_str]
+                level = role_detail.level
                 min_level = min(min_level, level)
                 logger.debug(
-                    f"Role {role_id} ({role_details[role_str].get('name')}) "
-                    f"maps to level {level}"
+                    f"Role {role_id} ({role_detail.name}) maps to level {level}"
                 )
 
         logger.info(f"Calculated hierarchy level {min_level} for role_ids {role_ids}")
@@ -207,11 +155,10 @@ class RBACConfig:
         Returns:
             Role name or 'Unknown'
         """
-        role_details = self.config.get("role_hierarchy_config", {}).get("role_details", {})
         role_str = str(role_id)
 
-        if role_str in role_details:
-            return role_details[role_str].get("name", "Unknown")
+        if role_str in self.settings.role_details:
+            return self.settings.role_details[role_str].name
         return "Unknown"
 
 
@@ -235,8 +182,36 @@ def get_rbac_config() -> RBACConfig:
 
 # Backward compatibility functions that delegate to singleton
 def load_agent_config() -> dict:
-    """Load agent configuration (backward compatibility wrapper)."""
-    return get_rbac_config().config
+    """
+    Load agent configuration (backward compatibility wrapper).
+
+    Returns dict representation of RBACSettings for legacy code.
+    DEPRECATED: Use get_rbac_settings() instead.
+    """
+    settings = get_rbac_settings()
+    # Convert Pydantic models to dict for backward compatibility
+    return {
+        "role_hierarchy_config": {
+            "version": settings.version,
+            "description": settings.description,
+            "role_details": {
+                k: v.model_dump() for k, v in settings.role_details.items()
+            },
+            "hierarchy_levels": {
+                k: v.model_dump() for k, v in settings.hierarchy_levels.items()
+            },
+            "ai_capabilities_by_level": {
+                k: v.model_dump() for k, v in settings.ai_capabilities_by_level.items()
+            },
+            "data_filtering_rules": settings.data_filtering_rules.model_dump(),
+            "query_restrictions": {
+                k: v.model_dump() for k, v in settings.query_restrictions.items()
+            },
+            "escalation_matrix": {
+                k: v.model_dump() for k, v in settings.escalation_matrix.items()
+            },
+        }
+    }
 
 
 def get_hierarchy_level(role_ids: List[int]) -> int:
