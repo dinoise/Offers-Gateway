@@ -10,21 +10,57 @@ from typing import Optional
 from app.schemas.base import ResponseBase
 
 
+class NivelAsignado(BaseModel):
+    """Geographic level assignment information."""
+    id_entidad: int = Field(..., description="Entity ID")
+    nombre_entidad: str = Field(..., description="Entity name (e.g., SUPERVISIÓN 3)")
+    fk_nivel: int = Field(..., description="Nivel ID")
+    nivel_nombre: str = Field(..., description="Nivel name (e.g., SUPERVISIÓN)")
+    hierarchy_level_geografico: int = Field(..., description="Hierarchy level from geographic assignment")
+    id_parent: Optional[int] = Field(None, description="Parent entity ID")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "id_entidad": 46,
+                "nombre_entidad": "SUPERVISIÓN 3",
+                "fk_nivel": 11,
+                "nivel_nombre": "SUPERVISIÓN",
+                "hierarchy_level_geografico": 5,
+                "id_parent": 45
+            }
+        }
+    )
+
+
 class RBACContext(BaseModel):
     """
     Complete RBAC context for a user.
 
     Contains all information needed to apply row-level security filters.
+    Combines role-based and geographic-based hierarchy levels.
     """
     username: str = Field(..., description="Username in MaxiKash system")
     user_pk: int = Field(..., description="Primary key of user")
     role_id: Optional[int] = Field(None, description="Role ID from usuario.fk_rol")
     role_name: str = Field(..., description="Role name (e.g., PROMOTOR, GERENTE)")
-    hierarchy_level: int = Field(..., ge=1, le=9, description="Hierarchy level (1=highest, 9=lowest)")
+
+    # Hierarchy levels
+    hierarchy_level: int = Field(..., ge=1, le=9, description="Final hierarchy level (combined from role + geographic)")
+    hierarchy_level_source: str = Field(..., description="Source of final level: 'role', 'geographic', or 'combined'")
+    hierarchy_level_role: int = Field(..., description="Hierarchy level from role")
+    hierarchy_level_geografico: Optional[int] = Field(None, description="Hierarchy level from geographic assignment")
+
+    # Scopes
     data_scope: str = Field(..., description="Data scope (e.g., national, personal_clients)")
     geographic_scope: str = Field(..., description="Geographic scope (e.g., national, single_branch)")
+
+    # Assignments
     sucursal_id: Optional[int] = Field(None, description="Branch ID from usuario.fk_sucursal")
     distribuidor_id: Optional[int] = Field(None, description="Distributor ID from sucursal.fk_distribuidor")
+    nivel_asignado: Optional[NivelAsignado] = Field(None, description="Geographic level assignment details")
+
+    # Status
     estatus: Optional[str] = Field(None, description="User status")
 
     model_config = ConfigDict(
@@ -34,11 +70,22 @@ class RBACContext(BaseModel):
                 "user_pk": 12345,
                 "role_id": 4,
                 "role_name": "PROMOTOR",
-                "hierarchy_level": 8,
+                "hierarchy_level": 5,
+                "hierarchy_level_source": "geographic",
+                "hierarchy_level_role": 8,
+                "hierarchy_level_geografico": 5,
                 "data_scope": "personal_clients",
-                "geographic_scope": "single_branch",
+                "geographic_scope": "multi_branch",
                 "sucursal_id": 45,
                 "distribuidor_id": 2,
+                "nivel_asignado": {
+                    "id_entidad": 46,
+                    "nombre_entidad": "SUPERVISIÓN 3",
+                    "fk_nivel": 11,
+                    "nivel_nombre": "SUPERVISIÓN",
+                    "hierarchy_level_geografico": 5,
+                    "id_parent": 45
+                },
                 "estatus": "1"
             }
         }

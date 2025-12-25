@@ -14,6 +14,7 @@ from .oferta import (
     OfertaQueryParams,
 )
 from .rbac import (
+    NivelAsignado,
     RBACContext,
     RBACContextResponse,
     AccessValidation,
@@ -33,6 +34,7 @@ __all__ = [
     'OfertaStatsResponse',
     'OfertaQueryParams',
     # RBAC schemas
+    'NivelAsignado',
     'RBACContext',
     'RBACContextResponse',
     'AccessValidation',
