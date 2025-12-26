@@ -3,10 +3,14 @@ Geographic Level Configuration.
 
 Maps nivel IDs to hierarchy levels for RBAC filtering.
 Based on organizational structure from entidad/nivel tables.
+
+Configuration is now centralized in rbac_models.py.
 """
 
-from typing import Optional, Dict
+from typing import Dict, Optional
+
 from app.core.logging import get_logger
+from app.core.rbac_models import RBACSettings, get_rbac_settings
 
 logger = get_logger(__name__)
 
@@ -17,54 +21,19 @@ class NivelConfig:
 
     Provides mapping between nivel IDs and hierarchy levels,
     and strategies for combining role-based and geographic-based levels.
+
+    Configuration is loaded from RBACSettings (rbac_models.py).
     """
 
-    def __init__(self):
-        """Initialize configuration with default mappings."""
-        # Mapeo: fk_nivel → hierarchy_level
-        # Basado en análisis de la estructura organizacional de MaxiKash
-        self.nivel_to_hierarchy: Dict[int, int] = {
-            # Alta Dirección (nivel 1)
-            6: 1,   # DIRECCIÓN
-            18: 1,  # SUPERUSUARIO
+    def __init__(self, settings: Optional[RBACSettings] = None):
+        """
+        Initialize configuration with settings.
 
-            # Gerencia Nacional (nivel 2)
-            19: 2,  # GERENCIA NACIONAL
-
-            # Divisional (nivel 3)
-            7: 3,   # DIVISIÓN
-            4: 3,   # DIVISIÓN (legacy)
-
-            # Regional (nivel 4)
-            9: 4,   # REGIÓN
-            1: 4,   # REGIONAL (legacy)
-
-            # Supervisión (nivel 5)
-            11: 5,  # SUPERVISIÓN
-            2: 5,   # SUPERVISIÓN (legacy)
-
-            # Operativo/Coordinación (nivel 6)
-            3: 6,   # COORDINACIÓN
-            5: 6,   # COORDINADOR
-
-            # Asesoría/Promotor (nivel 8)
-            17: 8,  # ASESORÍA
-        }
-
-        # Mapeo inverso para debugging
-        self.hierarchy_to_nivel_name: Dict[int, str] = {
-            1: "DIRECCIÓN / SUPERUSUARIO",
-            2: "GERENCIA NACIONAL",
-            3: "DIVISIÓN",
-            4: "REGIÓN",
-            5: "SUPERVISIÓN",
-            6: "COORDINACIÓN",
-            7: "ANÁLISIS ESPECIALIZADO",
-            8: "ASESORÍA / OPERACIONES",
-            9: "SOPORTE (sin asignación)",
-        }
-
-        logger.debug("NivelConfig initialized with default mappings")
+        Args:
+            settings: RBACSettings instance (uses singleton if not provided)
+        """
+        self.settings = settings or get_rbac_settings()
+        logger.debug("NivelConfig initialized using RBACSettings")
 
     def map_nivel_to_hierarchy(self, fk_nivel: Optional[int]) -> int:
         """
@@ -74,18 +43,21 @@ class NivelConfig:
             fk_nivel: Foreign key to nivel table
 
         Returns:
-            Hierarchy level (1-9), defaults to 9 if not found
+            Hierarchy level (1-9), defaults to configured default_level if not found
         """
+        default: int = self.settings.nivel_geografico_mapping.default_level
         if fk_nivel is None:
-            logger.warning("fk_nivel is None, returning default level 9")
-            return 9
+            logger.warning(f"fk_nivel is None, returning default level {default}")
+            return default
 
-        hierarchy_level = self.nivel_to_hierarchy.get(fk_nivel, 9)
+        # Use mapping from settings (centralized configuration)
+        mapping: Dict[int, int] = self.settings.nivel_geografico_mapping.nivel_to_hierarchy
+        hierarchy_level: int = mapping.get(fk_nivel, default)
 
-        if hierarchy_level == 9 and fk_nivel not in self.nivel_to_hierarchy:
+        if hierarchy_level == default and fk_nivel not in mapping:
             logger.warning(
-                f"Unmapped fk_nivel={fk_nivel}, returning default level 9. "
-                "Consider adding to nivel_to_hierarchy mapping"
+                f"Unmapped fk_nivel={fk_nivel}, returning default level {default}. "
+                "Consider adding to RBAC_NIVEL_GEOGRAFICO_MAPPING__NIVEL_TO_HIERARCHY"
             )
 
         logger.debug(f"Mapped fk_nivel={fk_nivel} → hierarchy_level={hierarchy_level}")
@@ -101,7 +73,10 @@ class NivelConfig:
         Returns:
             Nivel name or "Unknown"
         """
-        return self.hierarchy_to_nivel_name.get(hierarchy_level, "Unknown")
+        return self.settings.nivel_geografico_mapping.hierarchy_to_name.get(
+            hierarchy_level,
+            "Unknown"
+        )
 
     def combine_hierarchy_levels(
         self,
