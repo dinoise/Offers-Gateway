@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.repositories.rbac_repository import RBACRepository
 from app.core.logging import get_logger
 from app.core.rbac_config import RBACConfig, get_rbac_config
-from app.core.nivel_config import NivelConfig, get_nivel_config
 from app.schemas.rbac import (
     RBACContext,
     RBACContextResponse,
@@ -29,21 +28,19 @@ class RBACService:
     def __init__(
         self,
         db: AsyncSession,
-        rbac_config: Optional[RBACConfig] = None,
-        nivel_config: Optional[NivelConfig] = None
+        rbac_config: Optional[RBACConfig] = None
     ):
         """
-        Initialize service with database session and configurations.
+        Initialize service with database session and configuration.
 
         Args:
             db: AsyncSession for database operations
             rbac_config: RBAC configuration instance (uses singleton if not provided)
-            nivel_config: Nivel configuration instance (uses singleton if not provided)
+                        Handles both role-based and geographic-based hierarchy levels
         """
         self.db = db
         self.repository = RBACRepository(db)
         self.rbac_config = rbac_config or get_rbac_config()
-        self.nivel_config = nivel_config or get_nivel_config()
 
     async def get_user_context(self, username: str) -> RBACContextResponse | ErrorResponse:
         """
@@ -84,7 +81,7 @@ class RBACService:
 
         if nivel_data:
             usuario_nivel, entidad, nivel = nivel_data
-            geo_hierarchy_level = self.nivel_config.map_nivel_to_hierarchy(entidad.fk_nivel)
+            geo_hierarchy_level = self.rbac_config.map_nivel_to_hierarchy(entidad.fk_nivel)
 
             nivel_geografico = {
                 "id_entidad": entidad.id_entidad,
@@ -101,7 +98,7 @@ class RBACService:
             )
 
         # 3. Combine role and geographic levels
-        final_hierarchy_level, level_source = self.nivel_config.combine_hierarchy_levels(
+        final_hierarchy_level, level_source = self.rbac_config.combine_hierarchy_levels(
             role_hierarchy_level,
             geo_hierarchy_level,
             strategy="priority_geographic"  # Use geographic if available
