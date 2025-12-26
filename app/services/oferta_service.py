@@ -76,7 +76,7 @@ class OfertaService:
             stmt = self.repository.add_estatus_filter(stmt)  # Default estatus
 
         # Apply RBAC filters (Row-Level Security)
-        stmt = self.rbac.apply_to_ofertas_query(stmt)
+        stmt = await self.rbac.apply_to_ofertas_query(stmt)
 
         # Execute query via repository
         ofertas = await self.repository.get_all(stmt, limit=limit)
@@ -116,7 +116,7 @@ class OfertaService:
         stmt = self.repository.add_id_filter(stmt, id_oferta)
 
         # Apply RBAC filters
-        stmt = self.rbac.apply_to_ofertas_query(stmt)
+        stmt = await self.rbac.apply_to_ofertas_query(stmt)
 
         # Execute query via repository
         oferta = await self.repository.get_by_id(stmt)
@@ -151,7 +151,7 @@ class OfertaService:
         stmt = self.repository.build_stats_query()
 
         # Apply RBAC filters
-        stmt = self.rbac.apply_to_ofertas_query(stmt)
+        stmt = await self.rbac.apply_to_ofertas_query(stmt)
 
         # Execute query via repository
         stats = await self.repository.get_stats_by_etapa(stmt)
