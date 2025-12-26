@@ -221,7 +221,42 @@ def generate_postman_collection():
                         }
                     }
 
-            # No auth-specific test scripts needed for RBAC API
+            # Add test scripts for specific endpoints
+
+            # RBAC Context endpoint: Convert data to base64 and save as environment variable
+            if path == "/api/v1/rbac/context/{username}":
+                test_script = """
+// Parse response
+let jsonData = pm.response.json();
+
+// Get data field from successful response
+if (jsonData.status === "success" && jsonData.data) {
+    // Convert data object to JSON string
+    let dataStr = JSON.stringify(jsonData.data);
+
+    // Convert to base64
+    let base64Data = btoa(dataStr);
+
+    // Save to environment variable
+    pm.environment.set("rbac_filters", base64Data);
+
+    console.log("✓ RBAC filters updated from live data");
+    console.log("Username:", jsonData.data.username);
+    console.log("Hierarchy Level:", jsonData.data.hierarchy_level);
+    console.log("Data Scope:", jsonData.data.data_scope);
+    console.log("Base64:", base64Data);
+} else {
+    console.log("⚠ Response did not contain valid RBAC data");
+}
+""".strip()
+
+                request_item["event"].append({
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": test_script.split("\n")
+                    }
+                })
 
             # Remove event array if empty
             if not request_item["event"]:
