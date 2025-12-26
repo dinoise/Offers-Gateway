@@ -31,7 +31,7 @@ def get_rbac_service(db: AsyncSession = Depends(get_db)) -> RBACService:
 
 @router.get(
     "/context/{username}",
-    response_model=RBACContextResponse,
+    response_model=RBACContextResponse | ErrorResponse,
     responses={
         200: {"description": "RBAC context retrieved successfully"},
         404: {"model": ErrorResponse, "description": "User not found"},
@@ -68,7 +68,7 @@ async def get_user_rbac_context(
 
 @router.get(
     "/validate/{username}",
-    response_model=AccessValidationResponse,
+    response_model=AccessValidationResponse | ErrorResponse,
     responses={
         200: {"description": "Access validation completed"},
         404: {"model": ErrorResponse, "description": "User not found"},
