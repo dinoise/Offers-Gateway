@@ -88,6 +88,97 @@ class EscalationRule(BaseModel):
     level_1_2: str = Field(default="no_escalation_needed")
 
 
+class DataScopeMapping(BaseModel):
+    """Mapping from hierarchy level to data scope."""
+    level_to_scope: Dict[int, str] = Field(
+        default_factory=lambda: {
+            1: "national",           # Alta Dirección
+            2: "national_by_area",   # Gerencia Nacional
+            3: "multi_regional",     # Divisional
+            4: "single_region",      # Regional
+            5: "multi_branch",       # Supervisión
+            6: "operational",        # Admin Operativa
+            7: "functional_area",    # Análisis
+            8: "personal_clients",   # Operaciones Front-End
+            9: "limited_functional", # Soporte
+        },
+        description="Hierarchy level to data scope mapping"
+    )
+    default_scope: str = Field(
+        default="personal_clients",
+        description="Default scope when level not found"
+    )
+
+
+class GeographicScopeMapping(BaseModel):
+    """Mapping from hierarchy levels to geographic scopes."""
+    national: List[int] = Field(
+        default_factory=lambda: [1, 2],
+        description="Levels with national scope"
+    )
+    divisional: List[int] = Field(
+        default_factory=lambda: [3],
+        description="Levels with divisional scope"
+    )
+    regional: List[int] = Field(
+        default_factory=lambda: [4],
+        description="Levels with regional scope"
+    )
+    multi_branch: List[int] = Field(
+        default_factory=lambda: [5, 6],
+        description="Levels with multi-branch scope"
+    )
+    single_branch: List[int] = Field(
+        default_factory=lambda: [7, 8, 9],
+        description="Levels with single-branch scope"
+    )
+
+    def get_scope_for_level(self, level: int) -> str:
+        """Get geographic scope for a hierarchy level."""
+        if level in self.national:
+            return "national"
+        elif level in self.divisional:
+            return "divisional"
+        elif level in self.regional:
+            return "regional"
+        elif level in self.multi_branch:
+            return "multi_branch"
+        else:
+            return "single_branch"
+
+
+class ResourceAccessMatrix(BaseModel):
+    """Access control matrix for different resource types."""
+    ofertas: List[int] = Field(
+        default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8],
+        description="Levels allowed to access ofertas"
+    )
+    personas: List[int] = Field(
+        default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8],
+        description="Levels allowed to access personas"
+    )
+    financial_data: List[int] = Field(
+        default_factory=lambda: [1, 2, 3],
+        description="Levels allowed to access financial data"
+    )
+    sensitive_metrics: List[int] = Field(
+        default_factory=lambda: [1, 2, 3, 4, 5],
+        description="Levels allowed to access sensitive metrics"
+    )
+    analytical_tools: List[int] = Field(
+        default_factory=lambda: [1, 2, 3, 4, 5, 6, 7],
+        description="Levels allowed to access analytical tools"
+    )
+    default_access: List[int] = Field(
+        default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        description="Default access levels for unspecified resources"
+    )
+
+    def get_allowed_levels(self, resource_type: str) -> List[int]:
+        """Get allowed hierarchy levels for a resource type."""
+        return getattr(self, resource_type, self.default_access)
+
+
 # ==================== Main Settings Class ====================
 
 class RBACSettings(BaseSettings):
@@ -402,6 +493,23 @@ class RBACSettings(BaseSettings):
             "data_request_denied": EscalationRule()
         },
         description="Escalation rules for denied requests"
+    )
+
+    # ==================== Access Control Mappings ====================
+
+    data_scope_mapping: DataScopeMapping = Field(
+        default_factory=DataScopeMapping,
+        description="Hierarchy level to data scope mapping"
+    )
+
+    geographic_scope_mapping: GeographicScopeMapping = Field(
+        default_factory=GeographicScopeMapping,
+        description="Hierarchy level to geographic scope mapping"
+    )
+
+    resource_access_matrix: ResourceAccessMatrix = Field(
+        default_factory=ResourceAccessMatrix,
+        description="Resource access control matrix"
     )
 
 

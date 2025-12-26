@@ -28,7 +28,7 @@ class RBACConfig:
         Args:
             settings: RBACSettings instance (uses singleton if not provided)
         """
-        self.settings = settings or get_rbac_settings()
+        self.settings: RBACSettings = settings or get_rbac_settings()
         logger.debug("RBACConfig initialized with Pydantic Settings")
 
     def get_hierarchy_level(self, role_ids: List[int]) -> int:
@@ -72,22 +72,14 @@ class RBACConfig:
         Returns:
             Data scope string (e.g., 'national', 'regional', 'personal_clients')
         """
-        hierarchy_level = self.get_hierarchy_level(role_ids)
+        hierarchy_level: int = self.get_hierarchy_level(role_ids)
 
-        # Map hierarchy level to data scope
-        scope_mapping = {
-            1: "national",           # Alta Dirección
-            2: "national_by_area",   # Gerencia Nacional
-            3: "multi_regional",     # Divisional
-            4: "single_region",      # Regional
-            5: "multi_branch",       # Supervisión
-            6: "operational",        # Admin Operativa
-            7: "functional_area",    # Análisis
-            8: "personal_clients",   # Operaciones Front-End
-            9: "limited_functional", # Soporte
-        }
+        # Use mapping from settings (centralized configuration)
+        scope: str = self.settings.data_scope_mapping.level_to_scope.get(
+            hierarchy_level,
+            self.settings.data_scope_mapping.default_scope
+        )
 
-        scope = scope_mapping.get(hierarchy_level, "personal_clients")
         logger.debug(f"Level {hierarchy_level} maps to scope '{scope}'")
         return scope
 
@@ -103,16 +95,8 @@ class RBACConfig:
         """
         hierarchy_level = self.get_hierarchy_level(role_ids)
 
-        if hierarchy_level in [1, 2]:
-            return "national"
-        elif hierarchy_level == 3:
-            return "divisional"
-        elif hierarchy_level == 4:
-            return "regional"
-        elif hierarchy_level in [5, 6]:
-            return "multi_branch"
-        else:
-            return "single_branch"
+        # Use mapping from settings (centralized configuration)
+        return self.settings.geographic_scope_mapping.get_scope_for_level(hierarchy_level)
 
     def can_access_resource(self, role_ids: List[int], resource_type: str) -> bool:
         """
@@ -125,19 +109,11 @@ class RBACConfig:
         Returns:
             True if user can access the resource
         """
-        hierarchy_level = self.get_hierarchy_level(role_ids)
+        hierarchy_level: int = self.get_hierarchy_level(role_ids)
 
-        # Resource access matrix
-        access_matrix = {
-            'ofertas': [1, 2, 3, 4, 5, 6, 7, 8],          # All except support
-            'personas': [1, 2, 3, 4, 5, 6, 7, 8],         # All except support
-            'financial_data': [1, 2, 3],                  # Only strategic levels
-            'sensitive_metrics': [1, 2, 3, 4, 5],         # Up to supervisory
-            'analytical_tools': [1, 2, 3, 4, 5, 6, 7],    # Not for operations
-        }
-
-        allowed_levels = access_matrix.get(resource_type, [1, 2, 3, 4, 5, 6, 7, 8, 9])
-        can_access = hierarchy_level in allowed_levels
+        # Use access matrix from settings (centralized configuration)
+        allowed_levels: List[int] = self.settings.resource_access_matrix.get_allowed_levels(resource_type)
+        can_access: bool = hierarchy_level in allowed_levels
 
         logger.debug(
             f"Level {hierarchy_level} {'CAN' if can_access else 'CANNOT'} "
