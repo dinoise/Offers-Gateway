@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.services.rbac_service import RBACService
 from app.schemas.rbac import RBACContextResponse, AccessValidationResponse
-from app.schemas.base import ErrorResponse
 
 router = APIRouter(prefix="/rbac", tags=["RBAC"])
 
@@ -31,11 +30,11 @@ def get_rbac_service(db: AsyncSession = Depends(get_db)) -> RBACService:
 
 @router.get(
     "/context/{username}",
-    response_model=RBACContextResponse | ErrorResponse,
+    response_model=RBACContextResponse,
     responses={
         200: {"description": "RBAC context retrieved successfully"},
-        404: {"model": ErrorResponse, "description": "User not found"},
-        500: {"model": ErrorResponse, "description": "Internal server error"}
+        404: {"description": "User not found"},
+        500: {"description": "Internal server error"}
     },
     summary="Get RBAC Context",
     description="""
@@ -52,7 +51,7 @@ def get_rbac_service(db: AsyncSession = Depends(get_db)) -> RBACService:
 async def get_user_rbac_context(
     username: str,
     service: RBACService = Depends(get_rbac_service)
-) -> RBACContextResponse | ErrorResponse:
+) -> RBACContextResponse:
     """
     Get complete RBAC context for a username.
 
@@ -62,17 +61,20 @@ async def get_user_rbac_context(
 
     Returns:
         RBACContextResponse with complete user context
+
+    Raises:
+        HTTPException: 404 if user not found
     """
     return await service.get_user_context(username)
 
 
 @router.get(
     "/validate/{username}",
-    response_model=AccessValidationResponse | ErrorResponse,
+    response_model=AccessValidationResponse,
     responses={
         200: {"description": "Access validation completed"},
-        404: {"model": ErrorResponse, "description": "User not found"},
-        500: {"model": ErrorResponse, "description": "Internal server error"}
+        404: {"description": "User not found"},
+        500: {"description": "Internal server error"}
     },
     summary="Validate User Access",
     description="""
@@ -93,7 +95,7 @@ async def validate_user_access(
     username: str,
     resource_type: str = "ofertas",
     service: RBACService = Depends(get_rbac_service)
-) -> AccessValidationResponse | ErrorResponse:
+) -> AccessValidationResponse:
     """
     Validate if user has access to a specific resource type.
 
@@ -104,5 +106,8 @@ async def validate_user_access(
 
     Returns:
         AccessValidationResponse with validation result
+
+    Raises:
+        HTTPException: 404 if user not found
     """
     return await service.validate_user_access(username, resource_type)

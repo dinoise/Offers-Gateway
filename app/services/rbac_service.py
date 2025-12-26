@@ -7,6 +7,7 @@ and access validation.
 
 from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import HTTPException
 
 from app.repositories.rbac_repository import RBACRepository
 from app.core.logging import get_logger
@@ -17,7 +18,6 @@ from app.schemas.rbac import (
     AccessValidation,
     AccessValidationResponse
 )
-from app.schemas.base import ErrorResponse
 
 logger = get_logger(__name__)
 
@@ -42,7 +42,7 @@ class RBACService:
         self.repository = RBACRepository(db)
         self.rbac_config = rbac_config or get_rbac_config()
 
-    async def get_user_context(self, username: str) -> RBACContextResponse | ErrorResponse:
+    async def get_user_context(self, username: str) -> RBACContextResponse:
         """
         Get complete RBAC context for a username.
 
@@ -53,7 +53,10 @@ class RBACService:
             username: Username to lookup
 
         Returns:
-            RBACContextResponse with user context or ErrorResponse if not found
+            RBACContextResponse with user context
+
+        Raises:
+            HTTPException: 404 if user not found
         """
         logger.info(f"Fetching RBAC context for username: {username}")
 
@@ -62,9 +65,9 @@ class RBACService:
 
         if not user_data:
             logger.warning(f"Usuario '{username}' not found in database")
-            return ErrorResponse(
-                status="error",
-                message=f"Usuario '{username}' not found"
+            raise HTTPException(
+                status_code=404,
+                detail=f"Usuario '{username}' not found"
             )
 
         usuario, sucursal = user_data
@@ -142,7 +145,7 @@ class RBACService:
         self,
         username: str,
         resource_type: str = "ofertas"
-    ) -> AccessValidationResponse | ErrorResponse:
+    ) -> AccessValidationResponse:
         """
         Validate if user has access to a specific resource type.
 
@@ -151,7 +154,10 @@ class RBACService:
             resource_type: Type of resource (ofertas, personas, financial_data, etc.)
 
         Returns:
-            AccessValidationResponse with validation result or ErrorResponse
+            AccessValidationResponse with validation result
+
+        Raises:
+            HTTPException: 404 if user not found
         """
         logger.info(f"Validating access for {username} to resource {resource_type}")
 
@@ -160,9 +166,9 @@ class RBACService:
 
         if role_id is None:
             logger.warning(f"Usuario '{username}' not found in database")
-            return ErrorResponse(
-                status="error",
-                message=f"Usuario '{username}' not found"
+            raise HTTPException(
+                status_code=404,
+                detail=f"Usuario '{username}' not found"
             )
 
         # Calculate access
