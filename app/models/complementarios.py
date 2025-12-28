@@ -73,6 +73,14 @@ class Sucursal(Base, StatusMixin):
 
     # ==================== RELATIONSHIPS ====================
 
+    # Many-to-One: Sucursal belongs to a distribuidor
+    distribuidor: Mapped["Distribuidor | None"] = relationship(
+        "Distribuidor",
+        foreign_keys=[fk_distribuidor],
+        back_populates="sucursales",
+        lazy="noload"
+    )
+
     # One-to-Many: Branch can have multiple users assigned to it
     usuarios: Mapped[list["Usuario"]] = relationship(
         "Usuario",
@@ -125,12 +133,21 @@ class Distribuidor(Base, StatusMixin):
 
     # estatus from StatusMixin
 
+    # ==================== RELATIONSHIPS ====================
+
+    # One-to-Many: Distribuidor can have multiple sucursales
+    sucursales: Mapped[list["Sucursal"]] = relationship(
+        "Sucursal",
+        foreign_keys="Sucursal.fk_distribuidor",
+        back_populates="distribuidor",
+        lazy="noload"
+    )
+
     def __repr__(self) -> str:
         """String representation."""
         return (
-            f"<Distribuidor(id={self.id_distribuidor}, "
-            f"nombre='{self.nombre_distribuidor}', "
-            f"rfc='{self.rfc}')>"
+            f"<Distribuidor(id={self.pk_distribuidor}, "
+            f"nombre='{self.nombre_distribuidor}')>"
         )
 
 
