@@ -290,29 +290,54 @@ class OfertaService:
         """
         Apply cliente name filter (available to all levels).
 
-        Fuzzy search on first name, paternal surname, and maternal surname.
+        Intelligent fuzzy search:
+        - Single word: searches in any field (OR logic)
+        - Multiple words: each word must appear in some field (AND logic)
+
+        Examples:
+        - "BALDEMAR" → finds if primer_nombre LIKE '%BALDEMAR%'
+        - "BALDEMAR AGUILAR" → finds if (primer_nombre LIKE '%BALDEMAR%' OR apellido LIKE '%BALDEMAR%')
+                                    AND (primer_nombre LIKE '%AGUILAR%' OR apellido LIKE '%AGUILAR%')
 
         Args:
             stmt: Base SELECT statement
-            cliente_nombre: Client name to search
+            cliente_nombre: Client name to search (can be full name with spaces)
 
         Returns:
             Modified SELECT statement with cliente filter
         """
         logger.info(f"Applying cliente filter: '{cliente_nombre}' for {self.username}")
 
-        # Búsqueda fuzzy en nombre completo
-        return (
-            stmt
-            .join(Persona, Oferta.fk_persona == Persona.id_persona)
-            .where(
-                or_(
-                    Persona.nombre.ilike(f"%{cliente_nombre}%"),
-                    Persona.apellido_paterno.ilike(f"%{cliente_nombre}%"),
-                    Persona.apellido_materno.ilike(f"%{cliente_nombre}%")
-                )
+        # Join Persona table
+        stmt = stmt.join(Persona, Oferta.fk_persona == Persona.id_persona)
+
+        # Split search term into words and clean
+        palabras = [p.strip() for p in cliente_nombre.split() if p.strip()]
+
+        if not palabras:
+            # Empty search, return unmodified
+            return stmt
+
+        # For each word, create OR condition (word can be in any field)
+        # Then AND all word conditions together
+        conditions = []
+        for palabra in palabras:
+            word_condition = or_(
+                Persona.primer_nombre.ilike(f"%{palabra}%"),
+                Persona.segundo_nombre.ilike(f"%{palabra}%"),
+                Persona.apellido_paterno.ilike(f"%{palabra}%"),
+                Persona.apellido_materno.ilike(f"%{palabra}%")
             )
+            conditions.append(word_condition)
+
+        # Apply AND logic: all words must be found
+        stmt = stmt.where(*conditions)
+
+        logger.debug(
+            f"Cliente filter applied with {len(palabras)} word(s): {palabras}"
         )
+
+        return stmt
 
     async def _apply_distribuidor_filter(self, stmt: Select, distribuidor_nombre: str) -> Select:
         """
@@ -384,20 +409,20 @@ class OfertaService:
         fecha_hasta: Optional[str]
     ) -> Select:
         """
-        Apply date range filter.
+        Apply date range filter using fecha_apertura.
 
         Args:
             stmt: Base SELECT statement
-            fecha_desde: Start date (YYYY-MM-DD format)
-            fecha_hasta: End date (YYYY-MM-DD format)
+            fecha_desde: Start date (YYYY-MM-DD format) - when offer was opened
+            fecha_hasta: End date (YYYY-MM-DD format) - when offer was opened
 
         Returns:
             Modified SELECT statement with date filter
         """
         if fecha_desde:
             try:
-                fecha_desde_dt = datetime.strptime(fecha_desde, "%Y-%m-%d")
-                stmt = stmt.where(Oferta.fecha_hora >= fecha_desde_dt)
+                fecha_desde_date = datetime.strptime(fecha_desde, "%Y-%m-%d").date()
+                stmt = stmt.where(Oferta.fecha_apertura >= fecha_desde_date)
                 logger.debug(f"Applied fecha_desde filter: {fecha_desde}")
             except ValueError:
                 raise HTTPException(
@@ -407,10 +432,8 @@ class OfertaService:
 
         if fecha_hasta:
             try:
-                fecha_hasta_dt = datetime.strptime(fecha_hasta, "%Y-%m-%d")
-                # Add 1 day to include the entire end date
-                fecha_hasta_dt = fecha_hasta_dt.replace(hour=23, minute=59, second=59)
-                stmt = stmt.where(Oferta.fecha_hora <= fecha_hasta_dt)
+                fecha_hasta_date = datetime.strptime(fecha_hasta, "%Y-%m-%d").date()
+                stmt = stmt.where(Oferta.fecha_apertura <= fecha_hasta_date)
                 logger.debug(f"Applied fecha_hasta filter: {fecha_hasta}")
             except ValueError:
                 raise HTTPException(
