@@ -44,40 +44,117 @@ def get_oferta_service(
 @router.get(
     "/ofertas",
     response_model=OfertaListResponse,
-    summary="Get ofertas with RLS filtering",
+    summary="Get ofertas with RLS filtering - Universal route for AI agent",
     description="""
-        Retrieve a list of ofertas with Row-Level Security applied.
+        Retrieve ofertas with Row-Level Security (single route, multiple capabilities).
 
-        Access is automatically restricted based on user's role:
+        **RBAC Access Levels:**
         - Level 1-2 (Dirección): All ofertas
         - Level 3-4 (Regional/Divisional): Regional ofertas
         - Level 5-6 (Supervisión): Supervised branches
         - Level 7 (Análisis): Functional area
         - Level 8-9 (Operaciones): Only own ofertas
+
+        **Query Capabilities:**
+        - Basic filters: etapa, estatus
+        - Search by sucursal: sucursal_nombre (requires level 1-4)
+        - Search by client: cliente_nombre (all levels)
+        - Search by distribuidor: distribuidor_nombre (requires level 1-4)
+        - Date range: fecha_desde, fecha_hasta
+        - Amount range: monto_min, monto_max
+        - Pagination: limit, offset
+
+        **Examples:**
+        - Simple: ?etapa=seguimiento
+        - By branch: ?sucursal_nombre=Vento Morelia
+        - By client: ?cliente_nombre=Juan Pérez
+        - By date: ?fecha_desde=2024-01-01&fecha_hasta=2024-12-31
+        - By amount: ?monto_min=50000
+        - Combined: ?etapa=autorizada&sucursal_nombre=Vento&monto_min=30000
     """,
     responses={
         200: {
             "description": "List of ofertas with applied filters",
             "model": OfertaListResponse,
+        },
+        403: {
+            "description": "Access denied (insufficient permissions for requested filter)",
+        },
+        404: {
+            "description": "Sucursal/Distribuidor not found",
         }
     }
 )
 async def get_ofertas(
+    # Filtros básicos
     etapa: str | None = Query(None, description="Filter by etapa (workflow stage)"),
     estatus: str | None = Query(None, description="Filter by estatus (status)"),
-    limit: int = Query(20, ge=1, le=1000, description="Maximum number of results"),
+
+    # Búsquedas por entidades (para agente de IA)
+    sucursal_nombre: str | None = Query(
+        None,
+        description="Search by sucursal name (fuzzy match). Requires level 1-4."
+    ),
+    cliente_nombre: str | None = Query(
+        None,
+        description="Search by client name (fuzzy match). Available to all levels."
+    ),
+    distribuidor_nombre: str | None = Query(
+        None,
+        description="Search by distribuidor name. Requires level 1-4."
+    ),
+
+    # Filtros de fecha
+    fecha_desde: str | None = Query(
+        None,
+        description="Start date filter (YYYY-MM-DD)",
+        pattern=r"^\d{4}-\d{2}-\d{2}$"
+    ),
+    fecha_hasta: str | None = Query(
+        None,
+        description="End date filter (YYYY-MM-DD)",
+        pattern=r"^\d{4}-\d{2}-\d{2}$"
+    ),
+
+    # Filtros de monto
+    monto_min: float | None = Query(None, ge=0, description="Minimum amount to finance"),
+    monto_max: float | None = Query(None, ge=0, description="Maximum amount to finance"),
+
+    # Paginación
+    limit: int = Query(50, ge=1, le=1000, description="Maximum number of results"),
+    offset: int = Query(0, ge=0, description="Offset for pagination"),
+
+    # Servicio con RBAC
     service: OfertaService = Depends(get_oferta_service)
 ) -> OfertaListResponse:
     """
-    Get ofertas with RLS filtering.
+    Get ofertas with dynamic filtering and RLS.
+
+    Single route handles all AI agent queries with automatic RBAC enforcement.
 
     Returns a validated OfertaListResponse with:
     - status: "success"
     - count: Number of ofertas returned
-    - data: List of ofertas (with RBAC filtering)
+    - data: List of ofertas (with RBAC filtering applied)
     - filters_applied: RBAC context information
+
+    Raises:
+    - HTTPException 403: If user lacks permission for requested filter
+    - HTTPException 404: If sucursal/distribuidor not found
     """
-    return await service.get_ofertas(etapa=etapa, estatus=estatus, limit=limit)
+    return await service.get_ofertas(
+        etapa=etapa,
+        estatus=estatus,
+        sucursal_nombre=sucursal_nombre,
+        cliente_nombre=cliente_nombre,
+        distribuidor_nombre=distribuidor_nombre,
+        fecha_desde=fecha_desde,
+        fecha_hasta=fecha_hasta,
+        monto_min=monto_min,
+        monto_max=monto_max,
+        limit=limit,
+        offset=offset
+    )
 
 
 @router.get(

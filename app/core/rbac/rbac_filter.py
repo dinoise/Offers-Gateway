@@ -9,12 +9,13 @@ import json
 import base64
 from datetime import datetime, timedelta
 from typing import Dict, Any, Optional, List
-from fastapi import Header, HTTPException, status
+from fastapi import Header, HTTPException, status, Depends
 from sqlalchemy import select, Select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import and_, or_
 
 from app.core.config import settings
+from app.core.database import get_db
 from app.core.logging import get_logger
 from app.core.rbac_config import RBACConfig, get_rbac_config
 from app.models import Oferta, Usuario, Sucursal, Distribuidor
@@ -23,21 +24,32 @@ logger = get_logger(__name__)
 
 
 async def extract_rbac_filters(
-    x_rbac_filters: str | None = Header(None, alias="X-RBAC-Filters")
+    x_rbac_filters: str | None = Header(None, alias="X-RBAC-Filters"),
+    db: AsyncSession = Depends(get_db)
 ) -> Dict[str, Any]:
     """
-    Extract and decode RBAC filters from request header.
+    Extract, decode, and VALIDATE RBAC filters against database.
 
-    FastAPI dependency that extracts RBAC filters sent by the agent.
+    Security implementation:
+    1. Decode base64 header (UTF-8 encoding)
+    2. Auto-extract 'data' field if full response sent
+    3. Extract username
+    4. Re-validate hierarchy_level from database (CRITICAL)
+    5. Verify claimed level matches DB
+    6. Return validated context
 
     Args:
         x_rbac_filters: Base64-encoded JSON with RBAC filters
+                       Can be either:
+                       - Just the data object: {"username": "...", "hierarchy_level": ...}
+                       - Full response: {"status": "success", "data": {...}}
+        db: Database session for validation
 
     Returns:
-        Dict with RBAC filters
+        Dict with VALIDATED RBAC filters (always from DB)
 
     Raises:
-        HTTPException: If filters are missing or invalid
+        HTTPException: If filters are missing, invalid, or user not found
     """
     if not x_rbac_filters:
         logger.warning("Missing X-RBAC-Filters header")
@@ -47,21 +59,96 @@ async def extract_rbac_filters(
         )
 
     try:
-        # Decode base64 → JSON
-        filters_json = base64.b64decode(x_rbac_filters).decode()
+        # Step 1: Decode base64 → JSON (try multiple encodings)
+        decoded_bytes = base64.b64decode(x_rbac_filters)
+
+        # Try UTF-8 first (most common)
+        try:
+            filters_json = decoded_bytes.decode('utf-8')
+        except UnicodeDecodeError as utf8_error:
+            logger.warning(f"UTF-8 decode failed, trying latin-1: {utf8_error}")
+            # Fallback to latin-1 (which accepts all bytes)
+            try:
+                filters_json = decoded_bytes.decode('latin-1')
+            except UnicodeDecodeError:
+                # Last resort: ignore errors
+                logger.error("All encoding attempts failed, using utf-8 with ignore")
+                filters_json = decoded_bytes.decode('utf-8', errors='ignore')
+
         filters = json.loads(filters_json)
 
-        # Validate required fields - only username is truly required
-        # hierarchy_level can be looked up from DB
-        if 'username' not in filters:
+        # Step 2: Check if full response was sent instead of just data
+        if 'status' in filters and 'data' in filters:
+            logger.warning(
+                "Received full response object in X-RBAC-Filters. "
+                "Extracting 'data' field. Please send only the data object."
+            )
+            filters = filters['data']
+
+        # Step 3: Validate required fields
+        username = filters.get('username')
+        if not username:
             raise ValueError("Missing required field: username")
 
-        logger.debug(f"Decoded RBAC filters: hierarchy_level={filters.get('hierarchy_level', 'auto')}")
+        logger.debug(f"Validating RBAC filters for username: {username}")
 
-        return filters
+        # Step 4: CRITICAL - Re-validate from database
+        result = await db.execute(
+            select(Usuario, Sucursal)
+            .outerjoin(Sucursal, Usuario.fk_sucursal == Sucursal.pk_sucursal)
+            .where(Usuario.usuario == username)
+        )
+        row = result.first()
 
+        if not row:
+            logger.error(f"SECURITY: Usuario '{username}' not found in database")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Usuario '{username}' not found"
+            )
+
+        usuario, sucursal = row
+
+        # Step 5: Calculate REAL hierarchy level from database
+        rbac_config = get_rbac_config()
+        role_ids = [usuario.fk_rol] if usuario.fk_rol else []
+        verified_level = rbac_config.get_hierarchy_level(role_ids)
+        verified_scope = rbac_config.get_data_scope(role_ids)
+        verified_geo_scope = rbac_config.get_geographic_scope_level(role_ids)
+
+        # Step 6: Security check - verify claimed level matches DB
+        claimed_level = filters.get('hierarchy_level')
+        if claimed_level and claimed_level != verified_level:
+            logger.warning(
+                f"SECURITY ALERT: Level mismatch for {username}. "
+                f"Claimed: {claimed_level}, DB: {verified_level}. "
+                f"Using DB value."
+            )
+
+        # Step 7: Return VALIDATED context (always use DB values)
+        validated_filters = {
+            'username': username,
+            'user_pk': usuario.pk_usuario,
+            'hierarchy_level': verified_level,  # Always from DB
+            'data_scope': verified_scope,
+            'geographic_scope': verified_geo_scope,
+            'role_ids': role_ids,
+            'sucursal_id': usuario.fk_sucursal,
+            'distribuidor_id': sucursal.fk_distribuidor if sucursal else None,
+        }
+
+        logger.info(
+            f"✅ RBAC filters validated: {username} → "
+            f"level={verified_level}, scope={verified_scope}, "
+            f"sucursal={usuario.fk_sucursal}"
+        )
+
+        return validated_filters
+
+    except HTTPException:
+        raise
     except Exception as e:
-        logger.error(f"Failed to decode RBAC filters: {e}")
+        logger.error(f"Failed to validate RBAC filters: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Invalid RBAC filters: {str(e)}"

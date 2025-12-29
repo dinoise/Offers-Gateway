@@ -17,8 +17,9 @@ from .base import ResponseBase, RBACFiltersInfo
 # ============================================================================
 
 class OfertaQueryParams(BaseModel):
-    """Query parameters for filtering ofertas."""
+    """Query parameters for filtering ofertas - Single route with multiple capabilities."""
 
+    # Filtros básicos
     etapa: Optional[str] = Field(
         None,
         description="Filter by etapa (workflow stage)",
@@ -31,21 +32,93 @@ class OfertaQueryParams(BaseModel):
         max_length=50,
         examples=["Activo", "Cancelado"]
     )
+
+    # Búsquedas por entidades (para agente de IA)
+    sucursal_nombre: Optional[str] = Field(
+        None,
+        description="Search by sucursal name (fuzzy match). Requires level 1-4.",
+        max_length=200,
+        examples=["Vento Morelia Chapultepec"]
+    )
+    cliente_nombre: Optional[str] = Field(
+        None,
+        description="Search by client name (fuzzy match). Available to all levels.",
+        max_length=200,
+        examples=["Juan Pérez"]
+    )
+    distribuidor_nombre: Optional[str] = Field(
+        None,
+        description="Search by distribuidor name. Requires level 1-4.",
+        max_length=200,
+        examples=["Italika Guadalajara"]
+    )
+
+    # Filtros de fecha
+    fecha_desde: Optional[str] = Field(
+        None,
+        description="Start date filter (YYYY-MM-DD)",
+        pattern=r"^\d{4}-\d{2}-\d{2}$",
+        examples=["2024-01-01"]
+    )
+    fecha_hasta: Optional[str] = Field(
+        None,
+        description="End date filter (YYYY-MM-DD)",
+        pattern=r"^\d{4}-\d{2}-\d{2}$",
+        examples=["2024-12-31"]
+    )
+
+    # Filtros de monto
+    monto_min: Optional[float] = Field(
+        None,
+        description="Minimum amount to finance",
+        ge=0,
+        examples=[50000.00]
+    )
+    monto_max: Optional[float] = Field(
+        None,
+        description="Maximum amount to finance",
+        ge=0,
+        examples=[100000.00]
+    )
+
+    # Paginación
     limit: int = Field(
-        default=100,
+        default=50,
         description="Maximum number of results to return",
         ge=1,
         le=1000,
-        examples=[100]
+        examples=[50]
+    )
+    offset: int = Field(
+        default=0,
+        description="Offset for pagination",
+        ge=0,
+        examples=[0]
     )
 
     model_config = ConfigDict(
         json_schema_extra={
-            "example": {
-                "etapa": "Captura",
-                "estatus": "Activo",
-                "limit": 50
-            }
+            "examples": [
+                {
+                    "etapa": "Captura",
+                    "estatus": "Activo",
+                    "limit": 50
+                },
+                {
+                    "sucursal_nombre": "Vento Morelia Chapultepec",
+                    "limit": 20
+                },
+                {
+                    "cliente_nombre": "Juan Pérez",
+                    "fecha_desde": "2024-01-01",
+                    "fecha_hasta": "2024-12-31"
+                },
+                {
+                    "etapa": "autorizada",
+                    "monto_min": 50000,
+                    "limit": 100
+                }
+            ]
         }
     )
 
