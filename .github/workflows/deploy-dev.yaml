@@ -18,14 +18,6 @@ jobs:
     name: Run Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    
-    env:
-      REGISTRY: us-central1-docker.pkg.dev
-      REPOSITORY: gcr-artifacts
-      PROJECT_ID: ${{ secrets.PROJECT_ID }}
-      IMAGE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
-      SERVICE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
-      REGION: ${{ secrets.REGION }}
 
     steps:
       - name: Checkout código
@@ -74,7 +66,7 @@ jobs:
     if: always()  # Ejecutar incluso si tests fallan (es dev)
     uses: ./.github/workflows/shared-build-and-push.yaml
     with:
-      image-name: ${{ env.IMAGE_NAME }}
+      image-name: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
       registry: us-central1-docker.pkg.dev
       project-id: ${{ secrets.PROJECT_ID }}
       repository: gcr-artifacts
@@ -91,7 +83,7 @@ jobs:
     uses: ./.github/workflows/shared-deploy-cloudrun.yaml
     with:
       image-uri: ${{ needs.build.outputs.image-uri }}
-      service-name: ${{ env.SERVICE_NAME }}
+      service-name: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
       region: ${{ secrets.REGION }}
       project-id: ${{ secrets.PROJECT_ID }}
       environment: "dev"
