@@ -91,7 +91,7 @@ jobs:
     uses: ./.github/workflows/shared-deploy-cloudrun.yaml
     with:
       image-uri: ${{ needs.build.outputs.image-uri }}
-      service-name: ${{ format('{0}-dev', secrets.IMAGE_SRV_APIFICATION) }}
+      service-name: ${{ env.SERVICE_NAME }}
       region: ${{ secrets.REGION }}
       project-id: ${{ secrets.PROJECT_ID }}
       environment: "dev"
