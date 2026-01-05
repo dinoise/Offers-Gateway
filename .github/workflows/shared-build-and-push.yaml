@@ -32,6 +32,9 @@ on:
       gcp-sa-key:
         required: true
         description: "Service Account Key JSON"
+      project-id:
+        required: true
+        description: "Google Cloud Project ID"
     outputs:
       image-uri:
         description: "URI completa de la imagen pusheada"

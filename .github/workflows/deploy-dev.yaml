@@ -6,14 +6,6 @@ on:
       - dev
   workflow_dispatch:  # Permitir trigger manual
 
-env:
-  REGISTRY: us-central1-docker.pkg.dev
-  REPOSITORY: gcr-artifacts
-  PROJECT_ID: ${{ secrets.PROJECT_ID }}
-  IMAGE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
-  SERVICE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
-  REGION: ${{ secrets.REGION }}
-
 permissions:
   contents: read
   id-token: write
@@ -26,6 +18,14 @@ jobs:
     name: Run Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    
+    env:
+      REGISTRY: us-central1-docker.pkg.dev
+      REPOSITORY: gcr-artifacts
+      PROJECT_ID: ${{ secrets.PROJECT_ID }}
+      IMAGE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
+      SERVICE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
+      REGION: ${{ secrets.REGION }}
 
     steps:
       - name: Checkout código
