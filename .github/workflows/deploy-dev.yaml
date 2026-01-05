@@ -8,7 +8,7 @@ on:
 
 env:
   REGISTRY: us-central1-docker.pkg.dev
-  REPOSITORY: gcf-artifacts
+  REPOSITORY: gcr-artifacts
   PROJECT_ID: ${{ secrets.PROJECT_ID }}
   IMAGE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
   SERVICE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
@@ -74,10 +74,10 @@ jobs:
     if: always()  # Ejecutar incluso si tests fallan (es dev)
     uses: ./.github/workflows/shared-build-and-push.yaml
     with:
-      image-name: ${{ env.IMAGE_NAME }}
-      registry: ${{ env.REGISTRY }}
-      project-id: ${{ env.PROJECT_ID }}
-      repository: ${{ env.REPOSITORY }}
+      image-name: ${{ format('{0}-dev', secrets.IMAGE_SRV_APIFICATION) }}
+      registry: us-central1-docker.pkg.dev
+      project-id: ${{ secrets.PROJECT_ID }}
+      repository: gcr-artifacts
       tag: "dev"
     secrets:
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
@@ -91,9 +91,9 @@ jobs:
     uses: ./.github/workflows/shared-deploy-cloudrun.yaml
     with:
       image-uri: ${{ needs.build.outputs.image-uri }}
-      service-name: ${{ env.SERVICE_NAME }}
-      region: ${{ env.REGION }}
-      project-id: ${{ env.PROJECT_ID }}
+      service-name: ${{ format('{0}-dev', secrets.IMAGE_SRV_APIFICATION) }}
+      region: ${{ secrets.REGION }}
+      project-id: ${{ secrets.PROJECT_ID }}
       environment: "dev"
       # Configuración FastAPI para desarrollo
       memory: "256Mi"

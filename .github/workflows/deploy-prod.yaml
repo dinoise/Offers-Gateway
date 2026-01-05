@@ -14,8 +14,8 @@ on:
 
 env:
   REGISTRY: us-central1-docker.pkg.dev
+  REPOSITORY: gcf-artifacts
   PROJECT_ID: ${{ secrets.PROJECT_ID }}
-  REPOSITORY: ${{ secrets.REPO_NAME_GCR }}
   IMAGE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-prod
   SERVICE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-prod
   REGION: ${{ secrets.REGION }}
@@ -147,10 +147,10 @@ jobs:
     if: always() && (needs.test.result == 'success' || inputs.skip-tests)
     uses: ./.github/workflows/shared-build-and-push.yaml
     with:
-      image-name: ${{ env.IMAGE_NAME }}
-      registry: ${{ env.REGISTRY }}
-      project-id: ${{ env.PROJECT_ID }}
-      repository: ${{ env.REPOSITORY }}
+      image-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}
+      registry: us-central1-docker.pkg.dev
+      project-id: ${{ secrets.PROJECT_ID }}
+      repository: gcf-artifacts
       tag: "prod"
     secrets:
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
@@ -194,9 +194,9 @@ jobs:
     uses: ./.github/workflows/shared-deploy-cloudrun.yaml
     with:
       image-uri: ${{ needs.build.outputs.image-uri }}
-      service-name: ${{ env.SERVICE_NAME }}
-      region: ${{ env.REGION }}
-      project-id: ${{ env.PROJECT_ID }}
+      service-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}
+      region: ${{ secrets.REGION }}
+      project-id: ${{ secrets.PROJECT_ID }}
       environment: "production"
       # Configuración FastAPI para producción
       memory: "512Mi"
