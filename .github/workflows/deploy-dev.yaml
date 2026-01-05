@@ -1,0 +1,171 @@
+name: Deploy to Development
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:  # Permitir trigger manual
+
+env:
+  REGISTRY: us-central1-docker.pkg.dev
+  REPOSITORY: gcf-artifacts
+  PROJECT_ID: ${{ secrets.PROJECT_ID }}
+  IMAGE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
+  SERVICE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
+  REGION: ${{ secrets.REGION }}
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  # ========================================
+  # JOB 1: TESTS (FastAPI)
+  # ========================================
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+          # Instalar dependencias de testing
+          pip install pytest pytest-asyncio pytest-cov httpx
+
+      - name: Ejecutar tests con pytest
+        run: |
+          if [ -d tests ]; then
+            pytest tests/ \
+              --cov=app \
+              --cov-report=xml \
+              --cov-report=term \
+              -v || echo "⚠️ Tests fallaron pero continuamos en dev"
+          else
+            echo "⚠️ No se encontró directorio tests/, saltando tests"
+          fi
+
+      - name: Mostrar cobertura
+        if: always()
+        run: |
+          if [ -f coverage.xml ]; then
+            echo "📊 Cobertura de código generada"
+          fi
+
+  # ========================================
+  # JOB 2: BUILD & PUSH IMAGE
+  # ========================================
+  build:
+    name: Build & Push Docker Image
+    needs: test
+    if: always()  # Ejecutar incluso si tests fallan (es dev)
+    uses: ./.github/workflows/shared-build-and-push.yaml
+    with:
+      image-name: ${{ env.IMAGE_NAME }}
+      registry: ${{ env.REGISTRY }}
+      project-id: ${{ env.PROJECT_ID }}
+      repository: ${{ env.REPOSITORY }}
+      tag: "dev"
+    secrets:
+      gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+
+  # ========================================
+  # JOB 3: DEPLOY TO CLOUD RUN
+  # ========================================
+  deploy:
+    name: Deploy to Dev Environment
+    needs: build
+    uses: ./.github/workflows/shared-deploy-cloudrun.yaml
+    with:
+      image-uri: ${{ needs.build.outputs.image-uri }}
+      service-name: ${{ env.SERVICE_NAME }}
+      region: ${{ env.REGION }}
+      project-id: ${{ env.PROJECT_ID }}
+      environment: "dev"
+      # Configuración FastAPI para desarrollo
+      memory: "256Mi"
+      cpu: "0.5"
+      min-instances: "0"        # Scale to zero en dev
+      max-instances: "5"
+      timeout: "300"
+      allow-unauthenticated: false
+    secrets:
+      gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+
+  # ========================================
+  # JOB 4: NOTIFICACIÓN
+  # ========================================
+  notify:
+    name: Notificar resultado
+    needs: [test, build, deploy]
+    runs-on: ubuntu-latest
+    if: always()
+
+    steps:
+      - name: Determinar estado
+        id: status
+        run: |
+          if [ "${{ needs.deploy.result }}" == "success" ]; then
+            echo "emoji=✅" >> $GITHUB_OUTPUT
+            echo "status=SUCCESS" >> $GITHUB_OUTPUT
+            echo "message=Deployment a Dev exitoso" >> $GITHUB_OUTPUT
+          elif [ "${{ needs.deploy.result }}" == "failure" ]; then
+            echo "emoji=❌" >> $GITHUB_OUTPUT
+            echo "status=FAILED" >> $GITHUB_OUTPUT
+            echo "message=Deployment a Dev falló" >> $GITHUB_OUTPUT
+          else
+            echo "emoji=⚠️" >> $GITHUB_OUTPUT
+            echo "status=CANCELLED" >> $GITHUB_OUTPUT
+            echo "message=Deployment a Dev cancelado" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Resumen del deployment
+        run: |
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "${{ steps.status.outputs.emoji }} DEPLOYMENT DEV - ${{ steps.status.outputs.status }}"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "📝 Mensaje: ${{ steps.status.outputs.message }}"
+          echo "🔗 Commit: ${{ github.sha }}"
+          echo "👤 Autor: ${{ github.actor }}"
+          echo "🌿 Branch: ${{ github.ref }}"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+      - name: Comentar en commit
+        uses: actions/github-script@v7
+        if: always()
+        with:
+          script: |
+            const emoji = '${{ steps.status.outputs.emoji }}';
+            const status = '${{ steps.status.outputs.status }}';
+            const message = '${{ steps.status.outputs.message }}';
+
+            const body = `${emoji} **Deployment Dev ${status}**\n\n` +
+                        `${message}\n\n` +
+                        `**Detalles:**\n` +
+                        `- Commit: \`${{ github.sha }}\`\n` +
+                        `- Autor: @${{ github.actor }}\n` +
+                        `- Workflow: [Ver logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})`;
+
+            // Crear commit status
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: context.sha,
+              state: '${{ needs.deploy.result }}' === 'success' ? 'success' : 'failure',
+              target_url: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}',
+              description: message,
+              context: 'Deployment Dev'
+            });
