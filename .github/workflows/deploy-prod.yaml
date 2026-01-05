@@ -16,8 +16,8 @@ env:
   REGISTRY: us-central1-docker.pkg.dev
   PROJECT_ID: ${{ secrets.PROJECT_ID }}
   REPOSITORY: ${{ secrets.REPO_NAME_GCR }}
-  IMAGE_NAME: ${{ secrets.IMAGE_SRV_WORKFLOW_MANAG }}-prod
-  SERVICE_NAME: ${{ secrets.IMAGE_SRV_WORKFLOW_MANAG }}-prod
+  IMAGE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-prod
+  SERVICE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-prod
   REGION: ${{ secrets.REGION }}
 
 permissions:
