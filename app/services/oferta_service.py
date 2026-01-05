@@ -282,7 +282,7 @@ class OfertaService:
         # Aplicar filtro: ofertas creadas por usuarios de esta sucursal
         return (
             stmt
-            .join(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario)
+            .outerjoin(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario)
             .where(Usuario.fk_sucursal == sucursal.pk_sucursal)
         )
 
@@ -308,8 +308,8 @@ class OfertaService:
         """
         logger.info(f"Applying cliente filter: '{cliente_nombre}' for {self.username}")
 
-        # Join Persona table
-        stmt = stmt.join(Persona, Oferta.fk_persona == Persona.id_persona)
+        # Join Persona table (outerjoin to avoid duplicates if already joined)
+        stmt = stmt.outerjoin(Persona, Oferta.fk_persona == Persona.id_persona)
 
         # Split search term into words and clean
         palabras = [p.strip() for p in cliente_nombre.split() if p.strip()]
@@ -397,8 +397,8 @@ class OfertaService:
         # Aplicar filtro: ofertas de sucursales de este distribuidor
         return (
             stmt
-            .join(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario)
-            .join(Sucursal, Usuario.fk_sucursal == Sucursal.pk_sucursal)
+            .outerjoin(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario)
+            .outerjoin(Sucursal, Usuario.fk_sucursal == Sucursal.pk_sucursal)
             .where(Sucursal.fk_distribuidor == distribuidor.pk_distribuidor)
         )
 

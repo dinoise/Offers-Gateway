@@ -313,9 +313,9 @@ class RBACFilter:
 
         # Filter by distribuidor through sucursal
         # Oferta → Usuario (creator) → Sucursal → Distribuidor
-        stmt = stmt.join(
+        stmt = stmt.outerjoin(
             Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario
-        ).join(
+        ).outerjoin(
             Sucursal, Usuario.fk_sucursal == Sucursal.pk_sucursal
         ).where(
             Sucursal.fk_distribuidor == self.distribuidor_id
@@ -337,7 +337,7 @@ class RBACFilter:
 
         # Filter by sucursal through usuario
         # Oferta → Usuario (creator) → Sucursal
-        stmt = stmt.join(
+        stmt = stmt.outerjoin(
             Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario
         ).where(
             Usuario.fk_sucursal == self.sucursal_id
@@ -360,7 +360,7 @@ class RBACFilter:
             logger.warning("No sucursal_id found, falling back to personal filter")
             return self._apply_personal_filter(stmt)
 
-        stmt = stmt.join(
+        stmt = stmt.outerjoin(
             Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario
         ).where(
             Usuario.fk_sucursal == self.sucursal_id
