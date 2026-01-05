@@ -57,6 +57,11 @@ htmlcov/
 !README.md
 docs/
 
+# Scripts de desarrollo (no necesarios en runtime)
+scripts/test*.py
+scripts/test*.sh
+scripts/generate*.py
+
 # Docker
 Dockerfile
 docker-compose*.yml

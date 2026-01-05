@@ -69,6 +69,7 @@ jobs:
       registry: us-central1-docker.pkg.dev
       repository: gcr-artifacts
       tag: "dev"
+      dockerfile: Dockerfile
     secrets:
       project-id: ${{ secrets.PROJECT_ID }}
       image-name: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
