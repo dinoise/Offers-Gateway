@@ -74,7 +74,7 @@ jobs:
     if: always()  # Ejecutar incluso si tests fallan (es dev)
     uses: ./.github/workflows/shared-build-and-push.yaml
     with:
-      image-name: ${{ format('{0}-dev', secrets.IMAGE_SRV_APIFICATION) }}
+      image-name: ${{ env.IMAGE_NAME }}
       registry: us-central1-docker.pkg.dev
       project-id: ${{ secrets.PROJECT_ID }}
       repository: gcr-artifacts
