@@ -3,18 +3,10 @@ name: Shared - Build & Push Docker Image
 on:
   workflow_call:
     inputs:
-      image-name:
-        required: true
-        type: string
-        description: "Nombre de la imagen (ej: mk-api-dev)"
       registry:
         required: true
         type: string
         description: "Registry completo (ej: us-central1-docker.pkg.dev)"
-      project-id:
-        required: true
-        type: string
-        description: "Google Cloud Project ID"
       repository:
         required: true
         type: string
@@ -29,12 +21,19 @@ on:
         default: "Dockerfile"
         description: "Ruta del Dockerfile"
     secrets:
-      gcp-sa-key:
-        required: true
-        description: "Service Account Key JSON"
       project-id:
         required: true
         description: "Google Cloud Project ID"
+      image-name:
+        required: true
+        description: "Nombre de la imagen (ej: mk-api-dev)"
+      region:
+        required: true
+        description: "Región GCP (ej: us-central1)"
+      gcp-sa-key:
+        required: true
+        description: "Service Account Key JSON"
+
     outputs:
       image-uri:
         description: "URI completa de la imagen pusheada"
@@ -99,8 +98,8 @@ jobs:
           push: false
           load: true
           tags: |
-            ${{ inputs.registry }}/${{ inputs.project-id }}/${{ inputs.repository }}/${{ inputs.image-name }}:${{ steps.meta.outputs.image-tag }}
-            ${{ inputs.registry }}/${{ inputs.project-id }}/${{ inputs.repository }}/${{ inputs.image-name }}:${{ inputs.tag }}
+            ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ steps.meta.outputs.image-tag }}
+            ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ inputs.tag }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.created=$(date -u +'%Y-%m-%dT%H:%M:%SZ')

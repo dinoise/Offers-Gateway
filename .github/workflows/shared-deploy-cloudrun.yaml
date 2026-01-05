@@ -7,18 +7,6 @@ on:
         required: true
         type: string
         description: "URI completa de la imagen"
-      service-name:
-        required: true
-        type: string
-        description: "Nombre del servicio Cloud Run"
-      region:
-        required: true
-        type: string
-        description: "Región GCP"
-      project-id:
-        required: true
-        type: string
-        description: "Google Cloud Project ID"
       environment:
         required: true
         type: string
@@ -54,6 +42,15 @@ on:
         default: false
         description: "Permitir acceso sin autenticación"
     secrets:
+      project-id:
+        required: true
+        description: "Google Cloud Project ID"
+      service-name:
+        required: true
+        description: "Nombre de la imagen (ej: mk-api-dev)"
+      region:
+        required: true
+        description: "Región GCP (ej: us-central1)"
       gcp-sa-key:
         required: true
         description: "Service Account Key JSON"
@@ -90,7 +87,7 @@ jobs:
       - name: Setup Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
         with:
-          project_id: ${{ inputs.project-id }}
+          project_id: ${{ secrets.project-id }}
 
       - name: Validar que la imagen existe
         run: |
@@ -105,12 +102,12 @@ jobs:
       - name: Deploy a Cloud Run
         id: deploy
         run: |
-          echo "🚀 Deploying ${{ inputs.service-name }} a ${{ inputs.environment }}..."
+          echo "🚀 Deploying ${{ secrets.service-name }} a ${{ inputs.environment }}..."
 
-          gcloud run deploy ${{ inputs.service-name }} \
+          gcloud run deploy ${{ secrets.service-name }} \
             --image ${{ inputs.image-uri }} \
             --platform managed \
-            --region ${{ inputs.region }} \
+            --region ${{ secrets.region }} \
             --memory ${{ inputs.memory }} \
             --cpu ${{ inputs.cpu }} \
             --timeout ${{ inputs.timeout }} \
@@ -121,8 +118,8 @@ jobs:
             --quiet
 
           # Obtener URL del servicio
-          SERVICE_URL=$(gcloud run services describe ${{ inputs.service-name }} \
-            --region=${{ inputs.region }} \
+          SERVICE_URL=$(gcloud run services describe ${{ secrets.service-name }} \
+            --region=${{ secrets.region }} \
             --format='value(status.url)')
 
           echo "url=${SERVICE_URL}" >> $GITHUB_OUTPUT
@@ -131,8 +128,8 @@ jobs:
       - name: Obtener información de la revisión
         id: revision-info
         run: |
-          REVISION=$(gcloud run services describe ${{ inputs.service-name }} \
-            --region=${{ inputs.region }} \
+          REVISION=$(gcloud run services describe ${{ secrets.service-name }} \
+            --region=${{ secrets.region }} \
             --format='value(status.latestRevisionName)')
 
           echo "revision-name=${REVISION}" >> $GITHUB_OUTPUT
@@ -141,8 +138,8 @@ jobs:
       - name: Verificar tráfico de la revisión
         run: |
           echo "📊 Distribución de tráfico:"
-          gcloud run services describe ${{ inputs.service-name }} \
-            --region=${{ inputs.region }} \
+          gcloud run services describe ${{ secrets.service-name }} \
+            --region=${{ secrets.region }} \
             --format='table(status.traffic[].revisionName,status.traffic[].percent)'
 
       - name: Health check del servicio
@@ -174,8 +171,8 @@ jobs:
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
           echo "✅ DEPLOYMENT EXITOSO"
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-          echo "🌐 Servicio:    ${{ inputs.service-name }}"
-          echo "📍 Región:      ${{ inputs.region }}"
+          echo "🌐 Servicio:    ${{ secrets.service-name }}"
+          echo "📍 Región:      ${{ secrets.region }}"
           echo "🏷️  Ambiente:    ${{ inputs.environment }}"
           echo "🖼️  Imagen:      ${{ inputs.image-uri }}"
           echo "📦 Revisión:    ${{ steps.revision-info.outputs.revision-name }}"

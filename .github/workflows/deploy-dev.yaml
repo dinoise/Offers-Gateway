@@ -66,12 +66,13 @@ jobs:
     if: always()  # Ejecutar incluso si tests fallan (es dev)
     uses: ./.github/workflows/shared-build-and-push.yaml
     with:
-      image-name: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
       registry: us-central1-docker.pkg.dev
-      project-id: ${{ secrets.PROJECT_ID }}
       repository: gcr-artifacts
       tag: "dev"
     secrets:
+      project-id: ${{ secrets.PROJECT_ID }}
+      image-name: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
+      region: ${{ secrets.REGION }}
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
 
   # ========================================
@@ -83,9 +84,6 @@ jobs:
     uses: ./.github/workflows/shared-deploy-cloudrun.yaml
     with:
       image-uri: ${{ needs.build.outputs.image-uri }}
-      service-name: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
-      region: ${{ secrets.REGION }}
-      project-id: ${{ secrets.PROJECT_ID }}
       environment: "dev"
       # Configuración FastAPI para desarrollo
       memory: "256Mi"
@@ -95,6 +93,9 @@ jobs:
       timeout: "300"
       allow-unauthenticated: false
     secrets:
+      project-id: ${{ secrets.PROJECT_ID }}
+      service-name: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
+      region: ${{ secrets.REGION }}
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
 
   # ========================================
