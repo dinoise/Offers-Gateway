@@ -147,12 +147,13 @@ jobs:
     if: always() && (needs.test.result == 'success' || inputs.skip-tests)
     uses: ./.github/workflows/shared-build-and-push.yaml
     with:
-      image-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}
       registry: us-central1-docker.pkg.dev
-      project-id: ${{ secrets.PROJECT_ID }}
       repository: gcf-artifacts
       tag: "prod"
     secrets:
+      project-id: ${{ secrets.PROJECT_ID }}
+      image-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}
+      region: ${{ secrets.REGION }}
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
 
   # ========================================
@@ -194,9 +195,6 @@ jobs:
     uses: ./.github/workflows/shared-deploy-cloudrun.yaml
     with:
       image-uri: ${{ needs.build.outputs.image-uri }}
-      service-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}
-      region: ${{ secrets.REGION }}
-      project-id: ${{ secrets.PROJECT_ID }}
       environment: "production"
       # Configuración FastAPI para producción
       memory: "512Mi"
@@ -206,6 +204,9 @@ jobs:
       timeout: "300"
       allow-unauthenticated: false
     secrets:
+      project-id: ${{ secrets.PROJECT_ID }}
+      service-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}
+      region: ${{ secrets.REGION }}
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
 
   # ========================================

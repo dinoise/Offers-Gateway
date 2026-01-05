@@ -72,7 +72,7 @@ jobs:
       dockerfile: Dockerfile
     secrets:
       project-id: ${{ secrets.PROJECT_ID }}
-      image-name: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
+      image-name: ${{ format('{0}-dev', secrets.IMAGE_SRV_APIFICATION) }}
       region: ${{ secrets.REGION }}
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
 

@@ -67,7 +67,7 @@ jobs:
       - name: Setup Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
         with:
-          project_id: ${{ inputs.project-id }}
+          project_id: ${{ secrets.project-id }}
 
       - name: Autenticar Docker con Artifact Registry
         run: |
@@ -114,22 +114,22 @@ jobs:
 
       - name: Push imagen con tag versionado
         run: |
-          docker push ${{ inputs.registry }}/${{ inputs.project-id }}/${{ inputs.repository }}/${{ inputs.image-name }}:${{ steps.meta.outputs.image-tag }}
+          docker push ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ steps.meta.outputs.image-tag }}
 
       - name: Push imagen con tag base
         run: |
-          docker push ${{ inputs.registry }}/${{ inputs.project-id }}/${{ inputs.repository }}/${{ inputs.image-name }}:${{ inputs.tag }}
+          docker push ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ inputs.tag }}
 
       - name: Verificar imagen
         run: |
           echo "✅ Imagen pusheada correctamente"
           gcloud artifacts docker images describe \
-            ${{ inputs.registry }}/${{ inputs.project-id }}/${{ inputs.repository }}/${{ inputs.image-name }}:${{ steps.meta.outputs.image-tag }} \
+            ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ steps.meta.outputs.image-tag }} \
             --format="table(image,digest,tags)" || true
 
       - name: Set outputs
         id: set-outputs
         run: |
-          IMAGE_URI="${{ inputs.registry }}/${{ inputs.project-id }}/${{ inputs.repository }}/${{ inputs.image-name }}:${{ steps.meta.outputs.image-tag }}"
+          IMAGE_URI="${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ steps.meta.outputs.image-tag }}"
           echo "image-uri=${IMAGE_URI}" >> $GITHUB_OUTPUT
           echo "📍 Image URI: ${IMAGE_URI}"
