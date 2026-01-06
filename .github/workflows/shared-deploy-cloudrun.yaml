@@ -153,7 +153,7 @@ jobs:
             --timeout ${{ inputs.timeout }} \
             --max-instances ${{ inputs.max-instances }} \
             --min-instances ${{ inputs.min-instances }} \
-            --set-env-vars "ENVIRONMENT=${{ inputs.environment }},PORT=8080,WORKERS=1,LOG_LEVEL=info,PYTHONUNBUFFERED=1" \
+            --set-env-vars "ENVIRONMENT=${{ inputs.environment }},WORKERS=1,LOG_LEVEL=info,PYTHONUNBUFFERED=1" \
             ${{ inputs.allow-unauthenticated && '--allow-unauthenticated' || '--no-allow-unauthenticated' }} \
             --quiet
 
