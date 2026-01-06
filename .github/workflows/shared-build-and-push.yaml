@@ -73,6 +73,21 @@ jobs:
         run: |
           gcloud auth configure-docker ${{ inputs.registry }}
 
+      - name: Debug - Verificar variables
+        run: |
+          echo "🔍 Verificando variables recibidas..."
+          echo "Registry: ${{ inputs.registry }}"
+          echo "Repository: ${{ inputs.repository }}"
+          echo "Tag: ${{ inputs.tag }}"
+          echo "Dockerfile: ${{ inputs.dockerfile }}"
+          echo "Project ID length: ${#PROJECT_ID}"
+          echo "Image name length: ${#IMAGE_NAME}"
+          echo "Region length: ${#REGION}"
+        env:
+          PROJECT_ID: ${{ secrets.project-id }}
+          IMAGE_NAME: ${{ secrets.image-name }}
+          REGION: ${{ secrets.region }}
+
       - name: Generar metadata de imagen
         id: meta
         run: |
@@ -130,6 +145,16 @@ jobs:
       - name: Set outputs
         id: set-outputs
         run: |
-          IMAGE_URI="${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ steps.meta.outputs.image-tag }}"
+          echo "🔧 Construyendo IMAGE_URI con:"
+          echo "  Registry: ${{ inputs.registry }}"
+          echo "  Project ID: ${PROJECT_ID}"
+          echo "  Repository: ${{ inputs.repository }}"
+          echo "  Image Name: ${IMAGE_NAME}"
+          echo "  Image Tag: ${{ steps.meta.outputs.image-tag }}"
+
+          IMAGE_URI="${{ inputs.registry }}/${PROJECT_ID}/${{ inputs.repository }}/${IMAGE_NAME}:${{ steps.meta.outputs.image-tag }}"
           echo "image-uri=${IMAGE_URI}" >> $GITHUB_OUTPUT
-          echo "📍 Image URI: ${IMAGE_URI}"
+          echo "📍 Image URI final: ${IMAGE_URI}"
+        env:
+          PROJECT_ID: ${{ secrets.project-id }}
+          IMAGE_NAME: ${{ secrets.image-name }}
