@@ -88,6 +88,18 @@ jobs:
         uses: google-github-actions/setup-gcloud@v2
         with:
           project_id: ${{ secrets.project-id }}
+      
+      - name: Debug - Verificar variables
+        run: |
+          echo "🔍 Verificando variables recibidas..."
+          echo "Image URI: ${{ inputs.image-uri }}"
+          echo "Service Name: ${{ secrets.service-name }}"
+          echo "Project ID length: ${#PROJECT_ID}"
+          echo "Region length: ${#REGION}"
+        env:
+          PROJECT_ID: ${{ secrets.project-id }}
+          SERVICE_NAME: ${{ secrets.service-name }}
+          REGION: ${{ secrets.region }}
 
       - name: Validar que la imagen existe
         run: |
