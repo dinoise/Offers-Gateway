@@ -106,9 +106,9 @@ jobs:
             echo "✅ Todos los outputs se recibieron correctamente"
           fi
         env:
-          REGISTRY: ${{ needs.build.outputs.registry }}
-          REPOSITORY: ${{ needs.build.outputs.repository }}
-          IMAGE_TAG: ${{ needs.build.outputs.image-tag }}
+          REGISTRY: ${{ needs.build.outputs.built-registry }}
+          REPOSITORY: ${{ needs.build.outputs.built-repository }}
+          IMAGE_TAG: ${{ needs.build.outputs.built-image-tag }}
 
   # ========================================
   # JOB 3: DEPLOY TO CLOUD RUN
@@ -118,7 +118,7 @@ jobs:
     needs: build
     uses: ./.github/workflows/shared-deploy-cloudrun.yaml
     with:
-      registry: ${{ needs.build.outputs.built-registry }}  # ← Usar nuevo nombre
+      registry: ${{ needs.build.outputs.built-registry }}
       repository: ${{ needs.build.outputs.built-repository }}
       image-tag: ${{ needs.build.outputs.built-image-tag }}
       environment: "dev"

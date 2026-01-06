@@ -38,9 +38,9 @@ on:
       built-image-tag:
         value: ${{ jobs.build.outputs.built-image-tag }}
       built-registry:
-        value: ${{ jobs.build.outputs.built-registry }}
+        value: ${{ jobs.export-outputs.outputs.registry }}
       built-repository:
-        value: ${{ jobs.build.outputs.built-repository }}
+        value: ${{ jobs.export-outputs.outputs.repository }}
 
 env:
   DOCKER_BUILDKIT: "1"
@@ -53,8 +53,6 @@ jobs:
     timeout-minutes: 30
     outputs:
       built-image-tag: ${{ steps.meta.outputs.image-tag }}
-      built-registry: ${{ steps.set-outputs.outputs.registry }}
-      built-repository: ${{ steps.set-outputs.outputs.repository }}
 
     steps:
       - name: Checkout código
@@ -143,20 +141,25 @@ jobs:
             ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ steps.meta.outputs.image-tag }} \
             --format="table(image,digest,tags)" || true
 
-      - name: Set outputs
-        id: set-outputs
+  # Job separado para exportar outputs SIN acceso a secrets
+  export-outputs:
+    name: Export Outputs
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      registry: ${{ steps.set.outputs.registry }}
+      repository: ${{ steps.set.outputs.repository }}
+
+    steps:
+      - name: Set outputs (sin acceso a secrets)
+        id: set
         run: |
-          echo "🔧 Estableciendo outputs (sin secrets):"
-          echo "  Registry: ${REGISTRY}"
-          echo "  Repository: ${REPOSITORY}"
-          echo "  Image Tag: ${IMAGE_TAG}"
+          echo "🔧 Estableciendo outputs públicos..."
+          echo "  Registry: ${{ inputs.registry }}"
+          echo "  Repository: ${{ inputs.repository }}"
 
-          # Solo exportar valores que NO son secrets
-          echo "registry=${REGISTRY}" >> "$GITHUB_OUTPUT"
-          echo "repository=${REPOSITORY}" >> "$GITHUB_OUTPUT"
+          # Escribir a GITHUB_OUTPUT
+          echo "registry=${{ inputs.registry }}" >> "$GITHUB_OUTPUT"
+          echo "repository=${{ inputs.repository }}" >> "$GITHUB_OUTPUT"
 
-          echo "✅ Outputs establecidos correctamente"
-        env:
-          REGISTRY: ${{ inputs.registry }}
-          REPOSITORY: ${{ inputs.repository }}
-          IMAGE_TAG: ${{ steps.meta.outputs.image-tag }}
+          echo "✅ Outputs establecidos"
