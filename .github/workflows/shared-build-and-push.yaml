@@ -146,15 +146,18 @@ jobs:
         id: set-outputs
         run: |
           echo "🔧 Construyendo IMAGE_URI con:"
-          echo "  Registry: ${{ inputs.registry }}"
+          echo "  Registry: ${REGISTRY}"
           echo "  Project ID: ${PROJECT_ID}"
-          echo "  Repository: ${{ inputs.repository }}"
+          echo "  Repository: ${REPOSITORY}"
           echo "  Image Name: ${IMAGE_NAME}"
-          echo "  Image Tag: ${{ steps.meta.outputs.image-tag }}"
+          echo "  Image Tag: ${IMAGE_TAG}"
 
-          IMAGE_URI="${{ inputs.registry }}/${PROJECT_ID}/${{ inputs.repository }}/${IMAGE_NAME}:${{ steps.meta.outputs.image-tag }}"
+          IMAGE_URI="${REGISTRY}/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:${IMAGE_TAG}"
           echo "image-uri=${IMAGE_URI}" >> $GITHUB_OUTPUT
           echo "📍 Image URI final: ${IMAGE_URI}"
         env:
+          REGISTRY: ${{ inputs.registry }}
           PROJECT_ID: ${{ secrets.project-id }}
+          REPOSITORY: ${{ inputs.repository }}
           IMAGE_NAME: ${{ secrets.image-name }}
+          IMAGE_TAG: ${{ steps.meta.outputs.image-tag }}

@@ -77,6 +77,23 @@ jobs:
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
 
   # ========================================
+  # JOB 2.5: DEBUG - Verificar outputs del build
+  # ========================================
+  debug-outputs:
+    name: Debug Build Outputs
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mostrar outputs del build
+        run: |
+          echo "🔍 Verificando outputs del job 'build'..."
+          echo "Image URI: '${{ needs.build.outputs.image-uri }}'"
+          echo "Image Tag: '${{ needs.build.outputs.image-tag }}'"
+          echo "Image URI length: ${#IMAGE_URI}"
+        env:
+          IMAGE_URI: ${{ needs.build.outputs.image-uri }}
+
+  # ========================================
   # JOB 3: DEPLOY TO CLOUD RUN
   # ========================================
   deploy:
@@ -95,7 +112,7 @@ jobs:
       allow-unauthenticated: false
     secrets:
       project-id: ${{ secrets.PROJECT_ID }}
-      service-name: ${{ secrets.IMAGE_SRV_APIFICATION }}-dev
+      service-name: ${{ format('{0}-dev', secrets.IMAGE_SRV_APIFICATION) }}
       region: ${{ secrets.REGION }}
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
 
