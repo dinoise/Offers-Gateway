@@ -35,12 +35,15 @@ on:
         description: "Service Account Key JSON"
 
     outputs:
-      image-uri:
-        description: "URI completa de la imagen pusheada"
-        value: ${{ jobs.build.outputs.image-uri }}
       image-tag:
         description: "Tag completo de la imagen"
         value: ${{ jobs.build.outputs.image-tag }}
+      registry:
+        description: "Registry usado"
+        value: ${{ jobs.build.outputs.registry }}
+      repository:
+        description: "Repository usado"
+        value: ${{ jobs.build.outputs.repository }}
 
 env:
   DOCKER_BUILDKIT: "1"
@@ -52,8 +55,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      image-uri: ${{ steps.set-outputs.outputs.image-uri }}
       image-tag: ${{ steps.meta.outputs.image-tag }}
+      registry: ${{ steps.set-outputs.outputs.registry }}
+      repository: ${{ steps.set-outputs.outputs.repository }}
 
     steps:
       - name: Checkout código
@@ -145,27 +149,17 @@ jobs:
       - name: Set outputs
         id: set-outputs
         run: |
-          echo "🔧 Construyendo IMAGE_URI con:"
+          echo "🔧 Estableciendo outputs (sin secrets):"
           echo "  Registry: ${REGISTRY}"
-          echo "  Project ID: [REDACTED]"
           echo "  Repository: ${REPOSITORY}"
-          echo "  Image Name: [REDACTED]"
           echo "  Image Tag: ${IMAGE_TAG}"
 
-          IMAGE_URI="${REGISTRY}/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:${IMAGE_TAG}"
+          # Solo exportar valores que NO son secrets
+          echo "registry=${REGISTRY}" >> "$GITHUB_OUTPUT"
+          echo "repository=${REPOSITORY}" >> "$GITHUB_OUTPUT"
 
-          # Codificar en base64 para evitar detección de secrets por GitHub
-          IMAGE_URI_B64=$(echo -n "${IMAGE_URI}" | base64 -w 0 2>/dev/null || echo -n "${IMAGE_URI}" | base64)
-
-          echo "📍 Image URI construido (longitud: ${#IMAGE_URI})"
-
-          # Escribir a GITHUB_OUTPUT (base64 encoded para evitar secret detection)
-          echo "image-uri=${IMAGE_URI_B64}" >> "$GITHUB_OUTPUT"
-
-          echo "✅ Output 'image-uri' establecido (base64 encoded)"
+          echo "✅ Outputs establecidos correctamente"
         env:
           REGISTRY: ${{ inputs.registry }}
-          PROJECT_ID: ${{ secrets.project-id }}
           REPOSITORY: ${{ inputs.repository }}
-          IMAGE_NAME: ${{ secrets.image-name }}
           IMAGE_TAG: ${{ steps.meta.outputs.image-tag }}

@@ -3,10 +3,18 @@ name: Shared - Deploy to Cloud Run
 on:
   workflow_call:
     inputs:
-      image-uri:
+      registry:
         required: true
         type: string
-        description: "URI completa de la imagen"
+        description: "Registry (ej: us-central1-docker.pkg.dev)"
+      repository:
+        required: true
+        type: string
+        description: "Repository (ej: gcr-artifacts)"
+      image-tag:
+        required: true
+        type: string
+        description: "Tag de la imagen (ej: dev-abc123-123456)"
       environment:
         required: true
         type: string
@@ -47,7 +55,10 @@ on:
         description: "Google Cloud Project ID"
       service-name:
         required: true
-        description: "Nombre de la imagen (ej: mk-api-dev)"
+        description: "Nombre del servicio Cloud Run (ej: mk-api-dev)"
+      image-name:
+        required: true
+        description: "Nombre de la imagen Docker (ej: mk-api-apification-dev)"
       region:
         required: true
         description: "Región GCP (ej: us-central1)"
@@ -89,19 +100,27 @@ jobs:
         with:
           project_id: ${{ secrets.project-id }}
       
-      - name: Decodificar image URI
-        id: decode
+      - name: Reconstruir image URI
+        id: build-uri
         run: |
-          # Decodificar base64 (viene codificado para evitar secret detection)
-          IMAGE_URI_DECODED=$(echo "${{ inputs.image-uri }}" | base64 -d 2>/dev/null || echo "${{ inputs.image-uri }}")
-          echo "image-uri=${IMAGE_URI_DECODED}" >> $GITHUB_OUTPUT
-          echo "📍 Image URI decodificado correctamente"
+          # Reconstruir la URI completa usando inputs (públicos) y secrets
+          IMAGE_URI="${REGISTRY}/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:${IMAGE_TAG}"
+          echo "image-uri=${IMAGE_URI}" >> $GITHUB_OUTPUT
+          echo "📍 Image URI reconstruido correctamente"
+        env:
+          REGISTRY: ${{ inputs.registry }}
+          PROJECT_ID: ${{ secrets.project-id }}
+          REPOSITORY: ${{ inputs.repository }}
+          IMAGE_NAME: ${{ secrets.image-name }}
+          IMAGE_TAG: ${{ inputs.image-tag }}
 
       - name: Debug - Verificar variables
         run: |
           echo "🔍 Verificando variables recibidas..."
-          echo "Image URI (raw): ${{ inputs.image-uri }}"
-          echo "Image URI (decoded): ${{ steps.decode.outputs.image-uri }}"
+          echo "Registry: ${{ inputs.registry }}"
+          echo "Repository: ${{ inputs.repository }}"
+          echo "Image Tag: ${{ inputs.image-tag }}"
+          echo "Image URI: ${{ steps.build-uri.outputs.image-uri }}"
           echo "Service Name: [REDACTED]"
           echo "Project ID length: ${#PROJECT_ID}"
           echo "Region length: ${#REGION}"
@@ -112,8 +131,8 @@ jobs:
 
       - name: Validar que la imagen existe
         run: |
-          echo "🔍 Validando imagen: ${{ steps.decode.outputs.image-uri }}"
-          gcloud artifacts docker images describe ${{ steps.decode.outputs.image-uri }} \
+          echo "🔍 Validando imagen: ${{ steps.build-uri.outputs.image-uri }}"
+          gcloud artifacts docker images describe ${{ steps.build-uri.outputs.image-uri }} \
             --format="value(image)" || {
               echo "❌ Error: Imagen no encontrada en Artifact Registry"
               exit 1
@@ -126,7 +145,7 @@ jobs:
           echo "🚀 Deploying ${{ secrets.service-name }} a ${{ inputs.environment }}..."
 
           gcloud run deploy ${{ secrets.service-name }} \
-            --image ${{ steps.decode.outputs.image-uri }} \
+            --image ${{ steps.build-uri.outputs.image-uri }} \
             --platform managed \
             --region ${{ secrets.region }} \
             --memory ${{ inputs.memory }} \
@@ -195,7 +214,7 @@ jobs:
           echo "🌐 Servicio:    ${{ secrets.service-name }}"
           echo "📍 Región:      ${{ secrets.region }}"
           echo "🏷️  Ambiente:    ${{ inputs.environment }}"
-          echo "🖼️  Imagen:      ${{ steps.decode.outputs.image-uri }}"
+          echo "🖼️  Imagen:      ${{ steps.build-uri.outputs.image-uri }}"
           echo "📦 Revisión:    ${{ steps.revision-info.outputs.revision-name }}"
           echo "🔗 URL:         ${{ steps.deploy.outputs.url }}"
           echo "💾 Memoria:     ${{ inputs.memory }}"

@@ -87,21 +87,28 @@ jobs:
       - name: Mostrar outputs del build
         run: |
           echo "🔍 Verificando outputs del job 'build'..."
-          echo "Image URI (base64): '${IMAGE_URI_B64}'"
-          echo "Image URI base64 length: ${#IMAGE_URI_B64}"
+          echo "Registry: '${REGISTRY}'"
+          echo "Repository: '${REPOSITORY}'"
+          echo "Image Tag: '${IMAGE_TAG}'"
 
-          # Decodificar para verificar
-          if [ -n "${IMAGE_URI_B64}" ]; then
-            IMAGE_URI_DECODED=$(echo "${IMAGE_URI_B64}" | base64 -d 2>/dev/null || echo "ERROR_DECODING")
-            echo "Image URI (decoded): '${IMAGE_URI_DECODED}'"
-            echo "Image URI decoded length: ${#IMAGE_URI_DECODED}"
-          else
-            echo "⚠️ Image URI está vacío - el bug de secret detection persiste"
+          # Verificar que ninguno esté vacío
+          if [ -z "${REGISTRY}" ]; then
+            echo "❌ ERROR: Registry está vacío"
+          fi
+          if [ -z "${REPOSITORY}" ]; then
+            echo "❌ ERROR: Repository está vacío"
+          fi
+          if [ -z "${IMAGE_TAG}" ]; then
+            echo "❌ ERROR: Image Tag está vacío"
           fi
 
-          echo "Image Tag: '${{ needs.build.outputs.image-tag }}'"
+          if [ -n "${REGISTRY}" ] && [ -n "${REPOSITORY}" ] && [ -n "${IMAGE_TAG}" ]; then
+            echo "✅ Todos los outputs se recibieron correctamente"
+          fi
         env:
-          IMAGE_URI_B64: ${{ needs.build.outputs.image-uri }}
+          REGISTRY: ${{ needs.build.outputs.registry }}
+          REPOSITORY: ${{ needs.build.outputs.repository }}
+          IMAGE_TAG: ${{ needs.build.outputs.image-tag }}
 
   # ========================================
   # JOB 3: DEPLOY TO CLOUD RUN
@@ -111,7 +118,9 @@ jobs:
     needs: build
     uses: ./.github/workflows/shared-deploy-cloudrun.yaml
     with:
-      image-uri: ${{ needs.build.outputs.image-uri }}
+      registry: ${{ needs.build.outputs.registry }}
+      repository: ${{ needs.build.outputs.repository }}
+      image-tag: ${{ needs.build.outputs.image-tag }}
       environment: "dev"
       # Configuración FastAPI para desarrollo
       memory: "256Mi"
@@ -123,6 +132,7 @@ jobs:
     secrets:
       project-id: ${{ secrets.PROJECT_ID }}
       service-name: ${{ format('{0}-dev', secrets.IMAGE_SRV_APIFICATION) }}
+      image-name: ${{ format('{0}-dev', secrets.IMAGE_SRV_APIFICATION) }}
       region: ${{ secrets.REGION }}
       gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
 
