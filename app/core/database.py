@@ -13,6 +13,7 @@ Usage:
 
 from typing import AsyncGenerator
 
+import os
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     create_async_engine,
@@ -20,7 +21,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
 )
 from sqlalchemy.orm import declarative_base
-from sqlalchemy.pool import AsyncAdaptedQueuePool
+from sqlalchemy.pool import AsyncAdaptedQueuePool, NullPool
 
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -29,6 +30,10 @@ logger = get_logger(__name__)
 
 # Declarative base for models
 Base = declarative_base()
+
+# Detect if running in Cloud Run (serverless) or Compute Engine (VM)
+# Cloud Run sets K_SERVICE environment variable
+is_cloud_run = os.getenv("K_SERVICE") is not None
 
 # Create async engine with connection pooling (READ-ONLY)
 # For Compute Engine (persistent VM), use connection pooling
@@ -51,20 +56,34 @@ elif driver_name == "mysql+aiomysql":
 else:
     connect_args = {}
 
-engine = create_async_engine(
-    settings.db_url,
-    echo=settings.db_echo,  # Log SQL queries (debug only)
-    poolclass=AsyncAdaptedQueuePool,  # Connection pooling for persistent VM
-    pool_size=settings.db_pool_size,  # Base connections (default: 5)
-    max_overflow=settings.db_max_overflow,  # Extra connections (default: 10)
-    pool_timeout=settings.db_pool_timeout,  # Connection wait timeout (default: 30s)
-    pool_recycle=settings.db_pool_recycle,  # Recycle connections (default: 1800s)
-    pool_pre_ping=True,  # Verify connections before use (prevents stale connections)
-    future=True,  # Use SQLAlchemy 2.0 style
-    # READ-ONLY configuration
-    execution_options={"readonly": True},  # Mark engine as read-only
-    connect_args=connect_args,
-)
+# Configure engine based on environment
+if is_cloud_run:
+    logger.info("🌐 Detected Cloud Run - using NullPool (no connection pooling)")
+    engine = create_async_engine(
+        settings.db_url,
+        echo=settings.db_echo,  # Log SQL queries (debug only)
+        poolclass=NullPool,  # No pooling for serverless (new connection per request)
+        future=True,  # Use SQLAlchemy 2.0 style
+        # READ-ONLY configuration
+        execution_options={"readonly": True},  # Mark engine as read-only
+        connect_args=connect_args,
+    )
+else:
+    logger.info("🖥️ Detected persistent VM - using AsyncAdaptedQueuePool")
+    engine = create_async_engine(
+        settings.db_url,
+        echo=settings.db_echo,  # Log SQL queries (debug only)
+        poolclass=AsyncAdaptedQueuePool,  # Connection pooling for persistent VM
+        pool_size=settings.db_pool_size,  # Base connections (default: 5)
+        max_overflow=settings.db_max_overflow,  # Extra connections (default: 10)
+        pool_timeout=settings.db_pool_timeout,  # Connection wait timeout (default: 30s)
+        pool_recycle=settings.db_pool_recycle,  # Recycle connections (default: 1800s)
+        pool_pre_ping=True,  # Verify connections before use (prevents stale connections)
+        future=True,  # Use SQLAlchemy 2.0 style
+        # READ-ONLY configuration
+        execution_options={"readonly": True},  # Mark engine as read-only
+        connect_args=connect_args,
+    )
 
 # Session factory (READ-ONLY)
 AsyncSessionLocal = async_sessionmaker(
