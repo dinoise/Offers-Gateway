@@ -35,15 +35,12 @@ on:
         description: "Service Account Key JSON"
 
     outputs:
-      image-tag:
-        description: "Tag completo de la imagen"
-        value: ${{ jobs.build.outputs.image-tag }}
-      registry:
-        description: "Registry usado"
-        value: ${{ jobs.build.outputs.registry }}
-      repository:
-        description: "Repository usado"
-        value: ${{ jobs.build.outputs.repository }}
+      built-image-tag:
+        value: ${{ jobs.build.outputs.built-image-tag }}
+      built-registry:
+        value: ${{ jobs.build.outputs.built-registry }}
+      built-repository:
+        value: ${{ jobs.build.outputs.built-repository }}
 
 env:
   DOCKER_BUILDKIT: "1"
@@ -55,9 +52,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      image-tag: ${{ steps.meta.outputs.image-tag }}
-      registry: ${{ steps.set-outputs.outputs.registry }}
-      repository: ${{ steps.set-outputs.outputs.repository }}
+      built-image-tag: ${{ steps.meta.outputs.image-tag }}
+      built-registry: ${{ steps.set-outputs.outputs.registry }}
+      built-repository: ${{ steps.set-outputs.outputs.repository }}
 
     steps:
       - name: Checkout código

@@ -118,9 +118,9 @@ jobs:
     needs: build
     uses: ./.github/workflows/shared-deploy-cloudrun.yaml
     with:
-      registry: ${{ needs.build.outputs.registry }}
-      repository: ${{ needs.build.outputs.repository }}
-      image-tag: ${{ needs.build.outputs.image-tag }}
+      registry: ${{ needs.build.outputs.built-registry }}  # ← Usar nuevo nombre
+      repository: ${{ needs.build.outputs.built-repository }}
+      image-tag: ${{ needs.build.outputs.built-image-tag }}
       environment: "dev"
       # Configuración FastAPI para desarrollo
       memory: "256Mi"
