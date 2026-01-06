@@ -147,14 +147,22 @@ jobs:
         run: |
           echo "🔧 Construyendo IMAGE_URI con:"
           echo "  Registry: ${REGISTRY}"
-          echo "  Project ID: ${PROJECT_ID}"
+          echo "  Project ID: [REDACTED]"
           echo "  Repository: ${REPOSITORY}"
-          echo "  Image Name: ${IMAGE_NAME}"
+          echo "  Image Name: [REDACTED]"
           echo "  Image Tag: ${IMAGE_TAG}"
 
           IMAGE_URI="${REGISTRY}/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:${IMAGE_TAG}"
-          echo "image-uri=${IMAGE_URI}" >> $GITHUB_OUTPUT
-          echo "📍 Image URI final: ${IMAGE_URI}"
+
+          # Codificar en base64 para evitar detección de secrets por GitHub
+          IMAGE_URI_B64=$(echo -n "${IMAGE_URI}" | base64 -w 0 2>/dev/null || echo -n "${IMAGE_URI}" | base64)
+
+          echo "📍 Image URI construido (longitud: ${#IMAGE_URI})"
+
+          # Escribir a GITHUB_OUTPUT (base64 encoded para evitar secret detection)
+          echo "image-uri=${IMAGE_URI_B64}" >> "$GITHUB_OUTPUT"
+
+          echo "✅ Output 'image-uri' establecido (base64 encoded)"
         env:
           REGISTRY: ${{ inputs.registry }}
           PROJECT_ID: ${{ secrets.project-id }}

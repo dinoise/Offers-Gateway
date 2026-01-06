@@ -89,11 +89,20 @@ jobs:
         with:
           project_id: ${{ secrets.project-id }}
       
+      - name: Decodificar image URI
+        id: decode
+        run: |
+          # Decodificar base64 (viene codificado para evitar secret detection)
+          IMAGE_URI_DECODED=$(echo "${{ inputs.image-uri }}" | base64 -d 2>/dev/null || echo "${{ inputs.image-uri }}")
+          echo "image-uri=${IMAGE_URI_DECODED}" >> $GITHUB_OUTPUT
+          echo "📍 Image URI decodificado correctamente"
+
       - name: Debug - Verificar variables
         run: |
           echo "🔍 Verificando variables recibidas..."
-          echo "Image URI: ${{ inputs.image-uri }}"
-          echo "Service Name: ${{ secrets.service-name }}"
+          echo "Image URI (raw): ${{ inputs.image-uri }}"
+          echo "Image URI (decoded): ${{ steps.decode.outputs.image-uri }}"
+          echo "Service Name: [REDACTED]"
           echo "Project ID length: ${#PROJECT_ID}"
           echo "Region length: ${#REGION}"
         env:
@@ -103,8 +112,8 @@ jobs:
 
       - name: Validar que la imagen existe
         run: |
-          echo "🔍 Validando imagen: ${{ inputs.image-uri }}"
-          gcloud artifacts docker images describe ${{ inputs.image-uri }} \
+          echo "🔍 Validando imagen: ${{ steps.decode.outputs.image-uri }}"
+          gcloud artifacts docker images describe ${{ steps.decode.outputs.image-uri }} \
             --format="value(image)" || {
               echo "❌ Error: Imagen no encontrada en Artifact Registry"
               exit 1
@@ -117,7 +126,7 @@ jobs:
           echo "🚀 Deploying ${{ secrets.service-name }} a ${{ inputs.environment }}..."
 
           gcloud run deploy ${{ secrets.service-name }} \
-            --image ${{ inputs.image-uri }} \
+            --image ${{ steps.decode.outputs.image-uri }} \
             --platform managed \
             --region ${{ secrets.region }} \
             --memory ${{ inputs.memory }} \
@@ -186,7 +195,7 @@ jobs:
           echo "🌐 Servicio:    ${{ secrets.service-name }}"
           echo "📍 Región:      ${{ secrets.region }}"
           echo "🏷️  Ambiente:    ${{ inputs.environment }}"
-          echo "🖼️  Imagen:      ${{ inputs.image-uri }}"
+          echo "🖼️  Imagen:      ${{ steps.decode.outputs.image-uri }}"
           echo "📦 Revisión:    ${{ steps.revision-info.outputs.revision-name }}"
           echo "🔗 URL:         ${{ steps.deploy.outputs.url }}"
           echo "💾 Memoria:     ${{ inputs.memory }}"

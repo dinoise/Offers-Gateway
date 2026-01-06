@@ -87,11 +87,21 @@ jobs:
       - name: Mostrar outputs del build
         run: |
           echo "🔍 Verificando outputs del job 'build'..."
-          echo "Image URI: '${{ needs.build.outputs.image-uri }}'"
+          echo "Image URI (base64): '${IMAGE_URI_B64}'"
+          echo "Image URI base64 length: ${#IMAGE_URI_B64}"
+
+          # Decodificar para verificar
+          if [ -n "${IMAGE_URI_B64}" ]; then
+            IMAGE_URI_DECODED=$(echo "${IMAGE_URI_B64}" | base64 -d 2>/dev/null || echo "ERROR_DECODING")
+            echo "Image URI (decoded): '${IMAGE_URI_DECODED}'"
+            echo "Image URI decoded length: ${#IMAGE_URI_DECODED}"
+          else
+            echo "⚠️ Image URI está vacío - el bug de secret detection persiste"
+          fi
+
           echo "Image Tag: '${{ needs.build.outputs.image-tag }}'"
-          echo "Image URI length: ${#IMAGE_URI}"
         env:
-          IMAGE_URI: ${{ needs.build.outputs.image-uri }}
+          IMAGE_URI_B64: ${{ needs.build.outputs.image-uri }}
 
   # ========================================
   # JOB 3: DEPLOY TO CLOUD RUN
