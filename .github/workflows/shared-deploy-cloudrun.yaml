@@ -153,13 +153,7 @@ jobs:
             --timeout ${{ inputs.timeout }} \
             --max-instances ${{ inputs.max-instances }} \
             --min-instances ${{ inputs.min-instances }} \
-            --set-env-vars "ENVIRONMENT=${{ inputs.environment }}, \
-                            WORKERS=1, \
-                            LOG_LEVEL=INFO, \
-                            PYTHONUNBUFFERED=1" \
-                            " \
-
-
+            --set-env-vars "ENVIRONMENT=${{ inputs.environment }},GOOGLE_CLOUD_PROJECT=${{ secrets.project-id }},LOG_LEVEL=INFO,PYTHONUNBUFFERED=1" \
             ${{ inputs.allow-unauthenticated && '--allow-unauthenticated' || '--no-allow-unauthenticated' }} \
             --quiet
 
