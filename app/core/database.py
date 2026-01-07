@@ -24,9 +24,63 @@ from sqlalchemy.orm import declarative_base
 from sqlalchemy.pool import AsyncAdaptedQueuePool, NullPool
 
 from app.core.config import settings
+from app.core.secrets import get_secrets
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
+
+# ==================== Database URL Construction ====================
+# Database credentials are ALWAYS loaded from Google Cloud Secret Manager
+# No fallback to .env for secrets (only GOOGLE_CLOUD_PROJECT in .env)
+
+try:
+    # Get secrets instance
+    secrets = get_secrets()
+
+    # Get ALL database connection parameters from Secret Manager (via properties)
+    mysql_user = secrets.mysql_user
+    mysql_password = secrets.mysql_password
+    mysql_host = secrets.mysql_host
+    mysql_port = secrets.mysql_port  # Already converted to int
+    mysql_database = secrets.mysql_database
+    mysql_charset = secrets.mysql_charset
+
+    # Construct database URL
+    db_url = (
+        f"mysql+aiomysql://{mysql_user}:{mysql_password}"
+        f"@{mysql_host}:{mysql_port}/{mysql_database}"
+        f"?charset={mysql_charset}"
+    )
+
+    logger.info(
+        f"📊 Database URL constructed: "
+        f"mysql+aiomysql://{mysql_user}:***@{mysql_host}:{mysql_port}/{mysql_database}"
+    )
+
+except ValueError as e:
+    import os
+    env = os.getenv("ENVIRONMENT", "dev").lower()
+    env_map = {"local": "dev", "development": "dev", "staging": "staging", "production": "prod", "prod": "prod"}
+    env = env_map.get(env, env)
+
+    logger.error(f"❌ Failed to load database configuration from Secret Manager: {e}")
+    logger.error(f"   Environment: {env}")
+    logger.error("   Ensure ALL required secrets exist in Secret Manager:")
+    logger.error(f"     - maxikash-apification-{env}-mysql-user")
+    logger.error(f"     - maxikash-apification-{env}-mysql-password")
+    logger.error(f"     - maxikash-apification-{env}-mysql-host")
+    logger.error(f"     - maxikash-apification-{env}-mysql-port")
+    logger.error(f"     - maxikash-apification-{env}-mysql-database")
+    logger.error(f"     - maxikash-apification-{env}-mysql-charset")
+    logger.error("")
+    logger.error("   Create secrets with:")
+    logger.error(f"     echo -n 'maxikash_user' | gcloud secrets create maxikash-apification-{env}-mysql-user --data-file=-")
+    logger.error(f"     echo -n 'password' | gcloud secrets create maxikash-apification-{env}-mysql-password --data-file=-")
+    logger.error(f"     echo -n 'localhost' | gcloud secrets create maxikash-apification-{env}-mysql-host --data-file=-")
+    logger.error(f"     echo -n '3306' | gcloud secrets create maxikash-apification-{env}-mysql-port --data-file=-")
+    logger.error(f"     echo -n 'maxikash_apification' | gcloud secrets create maxikash-apification-{env}-mysql-database --data-file=-")
+    logger.error(f"     echo -n 'utf8mb4' | gcloud secrets create maxikash-apification-{env}-mysql-charset --data-file=-")
+    raise
 
 # Declarative base for models
 Base = declarative_base()
@@ -43,24 +97,14 @@ is_cloud_run = os.getenv("K_SERVICE") is not None
 # - Execution options set to readonly=True
 # - Session factory configured as read-only
 
-# Dependiendo del driver MySQL que estés usando (asyncmy o aiomysql),
-# la configuración de conexión puede variar
-driver_name = settings.db_url.split("://")[0]
-
-if driver_name == "mysql+asyncmy":
-    # Si estás usando asyncmy driver
-    connect_args = {}
-elif driver_name == "mysql+aiomysql":
-    # Si estás usando aiomysql driver
-    connect_args = {}
-else:
-    connect_args = {}
+# Connection arguments (can be customized per driver if needed)
+connect_args = {}
 
 # Configure engine based on environment
 if is_cloud_run:
     logger.info("🌐 Detected Cloud Run - using NullPool (no connection pooling)")
     engine = create_async_engine(
-        settings.db_url,
+        db_url,
         echo=settings.db_echo,  # Log SQL queries (debug only)
         poolclass=NullPool,  # No pooling for serverless (new connection per request)
         future=True,  # Use SQLAlchemy 2.0 style
@@ -71,7 +115,7 @@ if is_cloud_run:
 else:
     logger.info("🖥️ Detected persistent VM - using AsyncAdaptedQueuePool")
     engine = create_async_engine(
-        settings.db_url,
+        db_url,
         echo=settings.db_echo,  # Log SQL queries (debug only)
         poolclass=AsyncAdaptedQueuePool,  # Connection pooling for persistent VM
         pool_size=settings.db_pool_size,  # Base connections (default: 5)

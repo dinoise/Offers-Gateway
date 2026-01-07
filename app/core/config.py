@@ -96,43 +96,8 @@ class Settings(BaseSettings):
     )
 
     # ==================== Database (MySQL) ====================
-    database_url: str | None = Field(
-        default=None,
-        description="Full database URL (mysql+aiomysql://user:pass@host:port/db)"
-    )
-
-    # Individual DB components (used if database_url not provided)
-    mysql_user: str = Field(
-        default="maxikash_user",
-        description="MySQL username"
-    )
-
-    mysql_password: str = Field(
-        default="changeme",
-        description="MySQL password"
-    )
-
-    mysql_host: str = Field(
-        default="localhost",
-        description="MySQL host"
-    )
-
-    mysql_port: int = Field(
-        default=3306,
-        ge=1,
-        le=65535,
-        description="MySQL port"
-    )
-
-    mysql_database: str = Field(
-        default="maxikash_apification",
-        description="MySQL database name"
-    )
-
-    mysql_charset: str = Field(
-        default="utf8mb4",
-        description="MySQL character set"
-    )
+    # NOTE: ALL database connection parameters are loaded from secrets.py
+    # No database configuration stored here - everything is a secret
 
     # Connection Pool Settings (for Compute Engine - not serverless)
     db_pool_size: int = Field(
@@ -169,23 +134,7 @@ class Settings(BaseSettings):
     )
 
     # ==================== Computed Properties ====================
-
-    @property
-    def db_url(self) -> str:
-        """
-        Computed database URL for async SQLAlchemy with MySQL.
-
-        Uses database_url if provided, otherwise constructs from components.
-        Automatically uses aiomysql driver for async support.
-        """
-        if self.database_url:
-            return self.database_url
-
-        return (
-            f"mysql+aiomysql://{self.mysql_user}:{self.mysql_password}"
-            f"@{self.mysql_host}:{self.mysql_port}/{self.mysql_database}"
-            f"?charset={self.mysql_charset}"
-        )
+    # NOTE: db_url is now constructed in database.py using secrets module
 
     @property
     def is_local(self) -> bool:
