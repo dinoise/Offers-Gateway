@@ -121,7 +121,7 @@ jobs:
       registry: ${{ needs.build.outputs.built-registry }}
       repository: ${{ needs.build.outputs.built-repository }}
       image-tag: ${{ needs.build.outputs.built-image-tag }}
-      environment: "dev"
+      environment: "development"
       # Configuración FastAPI para desarrollo
       memory: "256Mi"
       cpu: "0.5"
