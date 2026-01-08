@@ -14,6 +14,7 @@ dependencies = [
     "uvicorn[standard]>=0.32.0",
     # Google Cloud Libraries
     "google-cloud-logging>=3.12.1",
+    "google-cloud-secret-manager>=2.20.0",  # Secret Manager for secure credential storage
     # Data Validation
     "pydantic>=2.10.0",
     "pydantic-settings>=2.6.0",

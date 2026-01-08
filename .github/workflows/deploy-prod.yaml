@@ -149,7 +149,7 @@ jobs:
     with:
       registry: us-central1-docker.pkg.dev
       repository: gcf-artifacts
-      tag: "prod"
+      tag: "production"
     secrets:
       project-id: ${{ secrets.PROJECT_ID }}
       image-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}

@@ -68,7 +68,7 @@ jobs:
     with:
       registry: us-central1-docker.pkg.dev
       repository: gcr-artifacts
-      tag: "dev"
+      tag: "development"
       dockerfile: Dockerfile
     secrets:
       project-id: ${{ secrets.PROJECT_ID }}
