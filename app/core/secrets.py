@@ -233,12 +233,10 @@ class SecretManager:
                 f"Create it with: echo -n 'value' | gcloud secrets create {secret_name} --data-file=-"
             )
 
-        except gcp_exceptions.PermissionDenied:
+        except gcp_exceptions.PermissionDenied as e:
             raise ValueError(
                 f"Permission denied accessing secret '{secret_name}'. "
-                f"Grant access with: gcloud secrets add-iam-policy-binding {secret_name} "
-                f"--member='serviceAccount:YOUR-SA@{self.project_id}.iam.gserviceaccount.com' "
-                f"--role='roles/secretmanager.secretAccessor'"
+                f"Exception: {e}"
             )
 
         except gcp_exceptions.DeadlineExceeded:

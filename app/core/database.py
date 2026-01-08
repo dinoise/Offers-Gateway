@@ -121,16 +121,12 @@ else:
         pool_size=settings.db_pool_size,  # Base connections (default: 5)
         max_overflow=settings.db_max_overflow,  # Extra connections (default: 10)
         pool_timeout=settings.db_pool_timeout,  # Connection wait timeout (default: 30s)
-        pool_recycle=3600,  # Recycle connections after 1 hour (prevents stale connections)
+        pool_recycle=settings.db_pool_recycle,  # Recycle connections (default: 1800s)
         pool_pre_ping=True,  # Verify connections before use (prevents stale connections)
         future=True,  # Use SQLAlchemy 2.0 style
         # READ-ONLY configuration
         execution_options={"readonly": True},  # Mark engine as read-only
-        connect_args={
-            "connect_timeout": 10,  # Connection timeout (10s)
-            "read_timeout": 30,     # Read timeout (30s)
-            "write_timeout": 30,    # Write timeout (30s)
-        },
+        connect_args=connect_args,
     )
 
 # Session factory (READ-ONLY)
