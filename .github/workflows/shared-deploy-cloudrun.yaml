@@ -185,7 +185,7 @@ jobs:
       - name: Health check del servicio
         run: |
           SERVICE_URL="${{ steps.deploy.outputs.url }}"
-          MAX_ATTEMPTS=30
+          MAX_ATTEMPTS=5
           ATTEMPT=1
 
           echo "🏥 Realizando health check..."

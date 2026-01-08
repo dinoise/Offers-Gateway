@@ -275,6 +275,10 @@ jobs:
     runs-on: ubuntu-latest
     if: always()
 
+    permissions:
+      contents: read    # Access to repository contents
+      statuses: write   # Create commit statuses
+
     steps:
       - name: Determinar estado final
         id: status
