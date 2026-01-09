@@ -136,8 +136,8 @@ class OfertaService:
             f"(level {self.hierarchy_level}, filter: {self.rbac.get_filter_summary()['filter_type']})"
         )
 
-        # 9. Transform to Pydantic models
-        ofertas_data = [OfertaSummary.model_validate(oferta) for oferta in ofertas]
+        # 9. Transform to Pydantic models with user-friendly data
+        ofertas_data = [self._transform_oferta_summary(oferta) for oferta in ofertas]
 
         # 10. Build RBAC filters info
         rbac_info = RBACFiltersInfo(**self.rbac.get_filter_summary())
@@ -180,8 +180,8 @@ class OfertaService:
 
         logger.info(f"✅ Oferta {id_oferta} returned for {self.username}")
 
-        # Transform to Pydantic model
-        oferta_data = OfertaDetail.model_validate(oferta)
+        # Transform to Pydantic model with user-friendly data
+        oferta_data = self._transform_oferta_detail(oferta)
 
         return OfertaDetailResponse(
             status="success",
@@ -469,4 +469,124 @@ class OfertaService:
             logger.debug(f"Applied monto_max filter: {monto_max}")
 
         return stmt
+
+    # ==================== DATA TRANSFORMATION METHODS ====================
+
+    def _transform_oferta_summary(self, oferta: Oferta) -> OfertaSummary:
+        """
+        Transform Oferta model to user-friendly OfertaSummary schema.
+
+        Maps technical fields to user-friendly fields:
+        - fk_persona → cliente_id + cliente_nombre
+        - fk_usuario_creacion → creado_por_id + creado_por
+        - fecha_hora → fecha_creacion
+        - Adds fecha_modificacion (from bitacora if available)
+
+        Args:
+            oferta: Oferta model instance
+
+        Returns:
+            OfertaSummary with user-friendly data
+        """
+        # Get client name
+        cliente_nombre = None
+        if oferta.persona:
+            nombre_parts = [
+                oferta.persona.primer_nombre,
+                oferta.persona.segundo_nombre,
+                oferta.persona.apellido_paterno,
+                oferta.persona.apellido_materno
+            ]
+            cliente_nombre = " ".join(p for p in nombre_parts if p)
+
+        # Get creator name
+        creado_por = None
+        if oferta.usuario_creacion:
+            nombre_parts = [
+                oferta.usuario_creacion.primer_nombre,
+                oferta.usuario_creacion.segundo_nombre,
+                oferta.usuario_creacion.apellido_paterno,
+                oferta.usuario_creacion.apellido_materno
+            ]
+            creado_por = " ".join(p for p in nombre_parts if p)
+
+        return OfertaSummary(
+            id_oferta=oferta.id_oferta,
+            etapa=oferta.etapa,
+            estatus=oferta.estatus,
+            fecha_hora=oferta.fecha_hora,
+            cliente_id=oferta.fk_persona,
+            cliente_nombre=cliente_nombre,
+            creado_por_id=oferta.fk_usuario_creacion,
+            creado_por=creado_por,
+            fecha_creacion=oferta.fecha_hora,
+            fecha_modificacion=None,  # TODO: Get from bitacora if needed
+            precio_moto=float(oferta.precio_moto) if oferta.precio_moto else None,
+            monto_financiar=float(oferta.monto_financiar) if oferta.monto_financiar else None
+        )
+
+    def _transform_oferta_detail(self, oferta: Oferta) -> OfertaDetail:
+        """
+        Transform Oferta model to user-friendly OfertaDetail schema.
+
+        Includes all OfertaSummary fields plus additional detail fields.
+
+        Args:
+            oferta: Oferta model instance
+
+        Returns:
+            OfertaDetail with user-friendly data
+        """
+        # Get client name
+        cliente_nombre = None
+        if oferta.persona:
+            nombre_parts = [
+                oferta.persona.primer_nombre,
+                oferta.persona.segundo_nombre,
+                oferta.persona.apellido_paterno,
+                oferta.persona.apellido_materno
+            ]
+            cliente_nombre = " ".join(p for p in nombre_parts if p)
+
+        # Get creator name
+        creado_por = None
+        if oferta.usuario_creacion:
+            nombre_parts = [
+                oferta.usuario_creacion.primer_nombre,
+                oferta.usuario_creacion.segundo_nombre,
+                oferta.usuario_creacion.apellido_paterno,
+                oferta.usuario_creacion.apellido_materno
+            ]
+            creado_por = " ".join(p for p in nombre_parts if p)
+
+        # Get sucursal name
+        sucursal_nombre = None
+        if oferta.usuario_creacion and oferta.usuario_creacion.sucursal:
+            sucursal_nombre = oferta.usuario_creacion.sucursal.nombre_sucursal
+
+        return OfertaDetail(
+            # Base fields
+            id_oferta=oferta.id_oferta,
+            etapa=oferta.etapa,
+            estatus=oferta.estatus,
+            fecha_hora=oferta.fecha_hora,
+            # Summary fields
+            cliente_id=oferta.fk_persona,
+            cliente_nombre=cliente_nombre,
+            creado_por_id=oferta.fk_usuario_creacion,
+            creado_por=creado_por,
+            fecha_creacion=oferta.fecha_hora,
+            fecha_modificacion=None,  # TODO: Get from bitacora if needed
+            precio_moto=float(oferta.precio_moto) if oferta.precio_moto else None,
+            monto_financiar=float(oferta.monto_financiar) if oferta.monto_financiar else None,
+            # Detail fields
+            numero_promotor=oferta.numero_promotor,
+            modelo_moto=oferta.modelo_moto,
+            marca_moto=oferta.marca_moto,
+            enganche=float(oferta.enganche) if oferta.enganche else None,
+            semanas=oferta.semanas,
+            fecha_apertura=oferta.fecha_apertura,
+            fecha_primer_pago=oferta.fecha_primer_pago,
+            sucursal_nombre=sucursal_nombre
+        )
 

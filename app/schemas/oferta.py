@@ -160,26 +160,51 @@ class OfertaBase(BaseModel):
 
 
 class OfertaSummary(OfertaBase):
-    """Summary view of Oferta (for list endpoints)."""
+    """Summary view of Oferta (for list endpoints) - User-friendly format."""
 
-    fk_persona: Optional[int] = Field(
+    # IDs (mantener para referencia pero con nombres más claros)
+    cliente_id: Optional[int] = Field(
         None,
-        description="Foreign key to Persona (client)",
+        description="ID del cliente",
         examples=[5678]
     )
-    fk_usuario_creacion: Optional[int] = Field(
+    creado_por_id: Optional[int] = Field(
         None,
-        description="Foreign key to Usuario who created the oferta",
+        description="ID del usuario que creó la oferta",
         examples=[42]
     )
+
+    # Nombres legibles
+    cliente_nombre: Optional[str] = Field(
+        None,
+        description="Nombre completo del cliente",
+        examples=["Juan Pérez García"]
+    )
+    creado_por: Optional[str] = Field(
+        None,
+        description="Nombre del usuario que creó la oferta",
+        examples=["María López"]
+    )
+
+    # Fechas en formato legible
+    fecha_creacion: Optional[datetime] = Field(
+        None,
+        description="Fecha y hora de creación de la oferta"
+    )
+    fecha_modificacion: Optional[datetime] = Field(
+        None,
+        description="Fecha y hora de última modificación"
+    )
+
+    # Información financiera
     precio_moto: Optional[float] = Field(
         None,
-        description="Motorcycle price",
+        description="Precio de la motocicleta",
         examples=[50000.00]
     )
     monto_financiar: Optional[float] = Field(
         None,
-        description="Amount to finance",
+        description="Monto a financiar",
         examples=[40000.00]
     )
 
@@ -191,8 +216,12 @@ class OfertaSummary(OfertaBase):
                 "etapa": "Captura",
                 "estatus": "Activo",
                 "fecha_hora": "2024-01-15T10:30:00",
-                "fk_persona": 5678,
-                "fk_usuario_creacion": 42,
+                "cliente_id": 5678,
+                "cliente_nombre": "Juan Pérez García",
+                "creado_por_id": 42,
+                "creado_por": "María López",
+                "fecha_creacion": "2024-01-15T10:30:00",
+                "fecha_modificacion": "2024-01-16T14:20:00",
                 "precio_moto": 50000.00,
                 "monto_financiar": 40000.00
             }
@@ -201,32 +230,54 @@ class OfertaSummary(OfertaBase):
 
 
 class OfertaDetail(OfertaSummary):
-    """Detailed view of Oferta (for single item endpoints)."""
+    """Detailed view of Oferta (for single item endpoints) - User-friendly format."""
 
+    # Información del promotor
     numero_promotor: Optional[str] = Field(
         None,
-        description="Promoter number",
+        description="Número de promotor",
         examples=["PROM-001"]
     )
+
+    # Información de la motocicleta
     modelo_moto: Optional[str] = Field(
         None,
-        description="Motorcycle model",
+        description="Modelo de la motocicleta",
         examples=["Honda Wave 110"]
     )
     marca_moto: Optional[str] = Field(
         None,
-        description="Motorcycle brand",
+        description="Marca de la motocicleta",
         examples=["Honda"]
     )
+
+    # Información financiera detallada
     enganche: Optional[float] = Field(
         None,
-        description="Down payment amount",
+        description="Monto del enganche (pago inicial)",
         examples=[10000.00]
     )
     semanas: Optional[int] = Field(
         None,
-        description="Number of weeks for financing",
+        description="Número de semanas de financiamiento",
         examples=[52]
+    )
+
+    # Fechas adicionales de la oferta
+    fecha_apertura: Optional[datetime] = Field(
+        None,
+        description="Fecha de apertura de la oferta"
+    )
+    fecha_primer_pago: Optional[datetime] = Field(
+        None,
+        description="Fecha programada del primer pago"
+    )
+
+    # Información de sucursal
+    sucursal_nombre: Optional[str] = Field(
+        None,
+        description="Nombre de la sucursal donde se creó la oferta",
+        examples=["Vento Morelia Chapultepec"]
     )
 
     model_config = ConfigDict(
@@ -237,15 +288,22 @@ class OfertaDetail(OfertaSummary):
                 "etapa": "Captura",
                 "estatus": "Activo",
                 "fecha_hora": "2024-01-15T10:30:00",
-                "fk_persona": 5678,
-                "fk_usuario_creacion": 42,
+                "cliente_id": 5678,
+                "cliente_nombre": "Juan Pérez García",
+                "creado_por_id": 42,
+                "creado_por": "María López",
+                "fecha_creacion": "2024-01-15T10:30:00",
+                "fecha_modificacion": "2024-01-16T14:20:00",
                 "numero_promotor": "PROM-001",
                 "modelo_moto": "Honda Wave 110",
                 "marca_moto": "Honda",
                 "precio_moto": 50000.00,
                 "enganche": 10000.00,
                 "monto_financiar": 40000.00,
-                "semanas": 52
+                "semanas": 52,
+                "fecha_apertura": "2024-01-15T00:00:00",
+                "fecha_primer_pago": "2024-02-01T00:00:00",
+                "sucursal_nombre": "Vento Morelia Chapultepec"
             }
         }
     )

@@ -8,8 +8,12 @@ from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.sql import Select
+from sqlalchemy.orm import selectinload
 
 from app.models import Oferta
+from app.models.persona import Persona
+from app.models.usuario import Usuario
+from app.models.complementarios import Sucursal
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -89,12 +93,23 @@ class OfertaRepository:
 
     def build_base_query(self) -> Select:
         """
-        Build base SELECT query for Oferta.
+        Build base SELECT query for Oferta with eager loading of relationships.
+
+        Eager loads:
+        - persona (client) for cliente_nombre
+        - usuario_creacion (creator) for creado_por
+        - usuario_creacion.sucursal for sucursal_nombre
 
         Returns:
-            Base SELECT statement
+            Base SELECT statement with eager loading
         """
-        return select(Oferta)
+        return (
+            select(Oferta)
+            .options(
+                selectinload(Oferta.persona),
+                selectinload(Oferta.usuario_creacion).selectinload(Usuario.sucursal)
+            )
+        )
 
     def add_etapa_filter(self, stmt: Select, etapa: str) -> Select:
         """
