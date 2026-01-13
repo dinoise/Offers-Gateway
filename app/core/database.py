@@ -56,6 +56,7 @@ try:
         f"📊 Database URL constructed: "
         f"mysql+aiomysql://{mysql_user}:***@{mysql_host}:{mysql_port}/{mysql_database}"
     )
+    logger.info(f"📊 Pool config: size={settings.db_pool_size}, max_overflow={settings.db_max_overflow}")
 
 except ValueError as e:
     import os

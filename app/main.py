@@ -46,8 +46,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     try:
         logger.info("💾 Initializing database connection pool...")
         await init_db()
-        logger.info(f"✅ Database connected: {settings.mysql_host}:{settings.mysql_port}/{settings.mysql_database}")
-        logger.info(f"📊 Pool config: size={settings.db_pool_size}, max_overflow={settings.db_max_overflow}")
     except Exception as e:
         logger.error(f"❌ Failed to initialize database: {e}")
         # Don't fail startup - let the app start without DB for health checks
