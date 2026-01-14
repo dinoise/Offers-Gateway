@@ -6,7 +6,7 @@ Handles all database queries for RBAC-related operations.
 
 from typing import Optional, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import Result, Row, select
 from sqlalchemy.sql import Select
 
 from app.models import Usuario, Sucursal, UsuarioNivel, Entidad, Nivel
@@ -27,7 +27,7 @@ class RBACRepository:
         """
         self.db = db
 
-    async def get_user_with_sucursal(self, username: str) -> Optional[Tuple[Usuario, Optional[Sucursal]]]:
+    async def get_user_with_sucursal(self, username: str) -> Optional[Row[Tuple[Usuario, Sucursal]]]:
         """
         Get user with their sucursal information.
 
@@ -43,8 +43,8 @@ class RBACRepository:
             .where(Usuario.usuario == username)
         )
 
-        result = await self.db.execute(stmt)
-        row = result.first()
+        result: Result[Tuple[Usuario, Sucursal]] = await self.db.execute(stmt)
+        row: Row[Tuple[Usuario, Sucursal]] | None = result.first()
 
         if not row:
             logger.warning(f"Usuario '{username}' not found in database")
@@ -97,7 +97,7 @@ class RBACRepository:
         """
         return stmt.where(Usuario.usuario == username)
 
-    async def get_usuario_nivel(self, user_pk: int) -> Optional[Tuple[UsuarioNivel, Entidad, Nivel]]:
+    async def get_usuario_nivel(self, user_pk: int) -> Optional[Row[Tuple[UsuarioNivel, Entidad, Nivel]]]:
         """
         Get active geographic level assignment for a user.
 
