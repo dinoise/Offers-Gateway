@@ -16,7 +16,8 @@ from app.schemas.rbac import (
     RBACContext,
     RBACContextResponse,
     AccessValidation,
-    AccessValidationResponse
+    AccessValidationResponse,
+    NivelAsignado
 )
 
 logger = get_logger(__name__)
@@ -83,18 +84,18 @@ class RBACService:
         geo_hierarchy_level = None
 
         if nivel_data:
-            usuario_nivel, entidad, nivel = nivel_data
+            _, entidad, nivel = nivel_data
             geo_hierarchy_level = self.rbac_config.map_nivel_to_hierarchy(entidad.fk_nivel)
 
-            nivel_geografico = {
-                "id_entidad": entidad.id_entidad,
-                "nombre_entidad": entidad.nombre,
-                "fk_nivel": entidad.fk_nivel,
-                "nivel_nombre": nivel.nombre,
-                "hierarchy_level_geografico": geo_hierarchy_level,
-                "id_parent": entidad.id_parent,
-            }
-
+            nivel_geografico = NivelAsignado(
+                id_entidad=entidad.id_entidad,
+                nombre_entidad=entidad.nombre,
+                fk_nivel=entidad.fk_nivel,
+                nivel_nombre=nivel.nombre,
+                hierarchy_level_geografico=geo_hierarchy_level,
+                id_parent=entidad.id_parent,
+            )
+            
             logger.info(
                 f"Geographic assignment found: {entidad.nombre} "
                 f"(nivel={nivel.nombre}, geo_level={geo_hierarchy_level})"
