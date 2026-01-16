@@ -10,6 +10,27 @@ from typing import Optional
 from app.schemas.base import ResponseBase
 
 
+class RolInfo(BaseModel):
+    """Role information from database (dynamic)."""
+    pk_rol: int = Field(..., description="Role primary key")
+    rol_nombre: Optional[str] = Field(None, description="Role name from DB")
+    rol_descripcion: Optional[str] = Field(None, description="Role description from DB")
+    estatus: Optional[int] = Field(None, description="Role status (0=inactive, 1=active)")
+    hierarchy_level: int = Field(..., ge=1, le=9, description="Hierarchy level (1=highest, 9=lowest)")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "pk_rol": 4,
+                "rol_nombre": "PROMOTOR",
+                "rol_descripcion": "Promotor de ventas",
+                "estatus": 1,
+                "hierarchy_level": 8
+            }
+        }
+    )
+
+
 class DivisionalInfo(BaseModel):
     """Divisional organization unit information."""
     id_divisional: int = Field(..., description="Divisional primary key")
@@ -111,7 +132,8 @@ class RBACContext(BaseModel):
     username: str = Field(..., description="Username in MaxiKash system")
     user_pk: int = Field(..., description="Primary key of user")
     role_id: Optional[int] = Field(None, description="Role ID from usuario.fk_rol")
-    role_name: str = Field(..., description="Role name (e.g., PROMOTOR, GERENTE)")
+    role_name: str = Field(..., description="Role name from DB (dynamic)")
+    rol_info: Optional[RolInfo] = Field(None, description="Complete role information from DB")
 
     # Hierarchy levels
     hierarchy_level: int = Field(..., ge=1, le=9, description="Final hierarchy level (combined from role + geographic)")

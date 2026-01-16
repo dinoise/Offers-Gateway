@@ -17,10 +17,16 @@ logger = get_logger(__name__)
 # ==================== Sub-models ====================
 
 class RoleDetail(BaseModel):
-    """Details for a specific role."""
-    name: str = Field(description="Role display name")
-    status: int = Field(description="Role status (0=inactive, 1=active)")
+    """
+    Hierarchy level mapping for a role.
+
+    SIMPLIFIED: Only maps pk_rol to hierarchy level.
+    Role name and status are now obtained dynamically from DB (tabla rol).
+    """
     level: int = Field(ge=1, le=9, description="Hierarchy level (1=highest, 9=lowest)")
+    # Legacy fields kept for backward compatibility but deprecated
+    name: str = Field(default="", description="DEPRECATED: Use rol.rol_nombre from DB instead")
+    status: int = Field(default=1, description="DEPRECATED: Use rol.estatus from DB instead")
 
 
 class HierarchyLevel(BaseModel):
@@ -267,47 +273,88 @@ class RBACSettings(BaseSettings):
 
     # ==================== Role Details ====================
 
+    # ==================== Role to Hierarchy Level Mapping ====================
+    # SIMPLIFIED: Only maps pk_rol → hierarchy_level
+    # Role name and status are obtained dynamically from DB (tabla rol)
+    #
+    # Hierarchy Levels:
+    #   1 = Alta Dirección (DIRECCION, ADMINISTRADOR)
+    #   2 = Gerencia Nacional (GERENTE MESA CONTROL, GERENTE NACIONAL, GERENTE RIESGO)
+    #   3 = Divisional (DIVISION, DIVISIONAL)
+    #   4 = Regional (REGIONAL, REGION)
+    #   5 = Supervisión (SUPERVISOR*)
+    #   6 = Administración Operativa (ADMIN COMERCIAL)
+    #   7 = Análisis (ANALISTA*)
+    #   8 = Operaciones Front-End (PROMOTOR, ASESORIA, ATC)
+    #   9 = Soporte/Vista (TESORERIA, Solo Vista)
+
     role_details: Dict[str, RoleDetail] = Field(
         default_factory=lambda: {
-            "1": RoleDetail(name="Gerente Mesa Control", status=0, level=2),
-            "4": RoleDetail(name="PROMOTOR", status=1, level=8),
-            "5": RoleDetail(name="ANALISTA", status=1, level=7),
-            "6": RoleDetail(name="TESORERIA", status=1, level=9),
-            "8": RoleDetail(name="GERENTE MESA CONTROL", status=1, level=2),
-            "10": RoleDetail(name="ADMINISTRADOR", status=1, level=1),
-            "11": RoleDetail(name="ATC", status=1, level=8),
-            "12": RoleDetail(name="SUPERVISOR COMERCIAL", status=1, level=5),
-            "13": RoleDetail(name="ADMIN COMERCIAL", status=1, level=6),
-            "15": RoleDetail(name="REGIONAL", status=1, level=4),
-            "20": RoleDetail(name="SUPERVISOR EXTERNO", status=1, level=5),
-            "21": RoleDetail(name="REGIONAL WALDOS", status=1, level=4),
-            "22": RoleDetail(name="ANALISTA DE CARTERA", status=1, level=7),
-            "23": RoleDetail(name="SUPERVISOR ECOMMERCE", status=1, level=5),
-            "24": RoleDetail(name="PROMOTOR ECOMMERCE", status=1, level=8),
-            "25": RoleDetail(name="ANALISTA DE CARTERA V2", status=1, level=7),
-            "26": RoleDetail(name="DATA", status=1, level=7),
-            "27": RoleDetail(name="analista dispersión", status=1, level=7),
-            "28": RoleDetail(name="ANALISTA DE COMERCIAL", status=1, level=7),
-            "29": RoleDetail(name="PROMOTOR SOL-API", status=1, level=8),
-            "30": RoleDetail(name="ADMINISTRACION COMERCIAL", status=1, level=6),
-            "32": RoleDetail(name="DIRECTOR", status=1, level=1),
-            "34": RoleDetail(name="DIRECCION", status=1, level=1),
-            "35": RoleDetail(name="DIVISIONAL", status=0, level=3),
-            "39": RoleDetail(name="DIRECCION", status=1, level=1),
-            "41": RoleDetail(name="REGION", status=1, level=4),
-            "43": RoleDetail(name="ASESORIA", status=1, level=8),
-            "44": RoleDetail(name="GERENTE NACIONAL", status=1, level=2),
-            "46": RoleDetail(name="Analista Riesgo", status=1, level=7),
-            "47": RoleDetail(name="GERENTE RIESGO", status=1, level=2),
-            "48": RoleDetail(name="SUPERVISOR MESA DE CONTROL", status=1, level=5),
-            "49": RoleDetail(name="ANALISTA DE RIESGO2", status=1, level=7),
-            "52": RoleDetail(name="ANALISTA DE PREVENCION", status=1, level=7),
-            "53": RoleDetail(name="SUPERVISOR ECOMMERCE/EXTERNO", status=1, level=5),
-            "54": RoleDetail(name="Division", status=1, level=3),
-            "55": RoleDetail(name="Supervision", status=1, level=5),
-            "57": RoleDetail(name="Supervisor CKlass", status=1, level=5),
+            # === Level 1: Alta Dirección ===
+            "10": RoleDetail(level=1),   # Administrador
+            "33": RoleDetail(level=1),   # DIRECCION (prod)
+            "32": RoleDetail(level=1),   # ASESORIA (prod) / DIRECTOR (dev)
+            "34": RoleDetail(level=1),   # ANALISTA RIESGO (prod, inactive) / DIRECCION (dev)
+            "39": RoleDetail(level=1),   # GERENTE DE RIESGO (prod) / DIRECCION (dev)
+
+            # === Level 2: Gerencia Nacional ===
+            "1": RoleDetail(level=2),    # Gerente Mesa Control (inactive)
+            "8": RoleDetail(level=2),    # Gerente Mesa Control
+            "35": RoleDetail(level=2),   # GERENCIA NACIONAL (prod) / DIVISIONAL (dev)
+            "44": RoleDetail(level=2),   # COMERCIAL VISTA (prod) / GERENTE NACIONAL (dev)
+            "45": RoleDetail(level=2),   # GERENTE DE ATC (prod)
+            "46": RoleDetail(level=2),   # GERENTE DE CARTERA (prod) / Analista Riesgo (dev)
+            "47": RoleDetail(level=2),   # SUPERVISOR E-COMMERCE CALL (prod) / GERENTE RIESGO (dev)
+
+            # === Level 3: Divisional ===
+            "38": RoleDetail(level=3),   # DIVISION (prod)
+            "54": RoleDetail(level=3),   # PROSPECTOS DISTRIBUIDOR (prod) / Division (dev)
+
+            # === Level 4: Regional ===
+            "15": RoleDetail(level=4),   # REGIONAL
+            "21": RoleDetail(level=4),   # REGIONAL WALDOS
+            "37": RoleDetail(level=4),   # REGION (prod)
+            "41": RoleDetail(level=4),   # REGION (dev)
+
+            # === Level 5: Supervisión ===
+            "12": RoleDetail(level=5),   # SUPERVISOR COMERCIAL
+            "20": RoleDetail(level=5),   # SUPERVISOR EXTERNO
+            "23": RoleDetail(level=5),   # SUPERVISOR ECOMMERCE
+            "25": RoleDetail(level=5),   # SUPERVISOR DE CARTERA (prod) / ANALISTA CARTERA V2 (dev)
+            "36": RoleDetail(level=5),   # SUPERVISION (prod)
+            "40": RoleDetail(level=5),   # SUPERVISOR MESA DE CONTROL (prod)
+            "43": RoleDetail(level=5),   # SUPERVISOR DE ATC (prod) / ASESORIA (dev)
+            "48": RoleDetail(level=5),   # ANALISTA DE RIESGO (prod) / SUPERVISOR MC (dev)
+            "50": RoleDetail(level=5),   # Supervisor CKlass (prod)
+            "52": RoleDetail(level=5),   # SUPERVISOR ECOMMERCE/EXTERNO (prod) / ANALISTA PREVENCION (dev)
+            "53": RoleDetail(level=5),   # SUPERVISOR SS_SEMI (prod) / SUPERVISOR ECOMMERCE/EXTERNO (dev)
+            "55": RoleDetail(level=5),   # BUSQUEDA (prod) / Supervision (dev)
+            "57": RoleDetail(level=5),   # Supervisor CKlass (dev)
+
+            # === Level 6: Administración Operativa ===
+            "13": RoleDetail(level=6),   # Admin Comercial
+            "30": RoleDetail(level=6),   # ADMINISTRACION COMERCIAL
+
+            # === Level 7: Análisis ===
+            "5": RoleDetail(level=7),    # ANALISTA
+            "22": RoleDetail(level=7),   # ANALISTA DE CARTERA
+            "26": RoleDetail(level=7),   # DATA
+            "27": RoleDetail(level=7),   # analista dispersión
+            "28": RoleDetail(level=7),   # ANALISTA DE COMERCIAL
+            "49": RoleDetail(level=7),   # Solo Vista DE MAXI (prod) / ANALISTA RIESGO2 (dev)
+            "51": RoleDetail(level=7),   # ANALISTA DE PREVENCION (prod)
+
+            # === Level 8: Operaciones Front-End ===
+            "4": RoleDetail(level=8),    # Promotor
+            "11": RoleDetail(level=8),   # ATC
+            "24": RoleDetail(level=8),   # Promotor Ecommerce
+            "29": RoleDetail(level=8),   # PROMOTOR SOL-API
+
+            # === Level 9: Soporte/Vista ===
+            "6": RoleDetail(level=9),    # Tesoreria
+            "31": RoleDetail(level=9),   # QA-TEST (prod)
         },
-        description="Role details mapping role_id -> RoleDetail"
+        description="Role to hierarchy level mapping (pk_rol -> level). Names from DB."
     )
 
     # ==================== Hierarchy Levels ====================

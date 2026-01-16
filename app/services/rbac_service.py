@@ -20,7 +20,8 @@ from app.schemas.rbac import (
     AccessValidationResponse,
     NivelAsignado,
     RegionalInfo,
-    DivisionalInfo
+    DivisionalInfo,
+    RolInfo
 )
 
 logger = get_logger(__name__)
@@ -67,8 +68,8 @@ class RBACService:
         """
         logger.info(f"Fetching RBAC context for username: {username}")
 
-        # Get user with sucursal from repository
-        user_data = await self.repository.get_user_with_sucursal(username)
+        # Get user with sucursal and rol from repository (dynamic rol info)
+        user_data = await self.repository.get_user_with_sucursal_and_rol(username)
 
         if not user_data:
             logger.warning(f"Usuario '{username}' not found in database")
@@ -77,12 +78,25 @@ class RBACService:
                 detail=f"Usuario '{username}' not found"
             )
 
-        usuario, sucursal = user_data
+        usuario, sucursal, rol = user_data
 
-        # 1. Get hierarchy level from role
+        # 1. Get hierarchy level from role (level is hardcoded, name from DB)
         role_ids = [usuario.fk_rol] if usuario.fk_rol else []
         role_hierarchy_level = self.rbac_config.get_hierarchy_level(role_ids)
-        role_name = self.rbac_config.get_role_name(usuario.fk_rol) if usuario.fk_rol else "Unknown"
+
+        # Role name now comes from DB (dynamic)
+        role_name = rol.rol_nombre if rol else "Sin Rol"
+
+        # Build RolInfo with dynamic data from DB + hardcoded level
+        rol_info = None
+        if rol:
+            rol_info = RolInfo(
+                pk_rol=rol.pk_rol,
+                rol_nombre=rol.rol_nombre,
+                rol_descripcion=rol.rol_descripcion,
+                estatus=rol.estatus,
+                hierarchy_level=role_hierarchy_level,
+            )
 
         # 2. Get geographic level assignment (usuario_nivel) with regional/divisional
         nivel_data = await self.repository.get_usuario_nivel(usuario.pk_usuario)
@@ -173,6 +187,7 @@ class RBACService:
             user_pk=usuario.pk_usuario,
             role_id=usuario.fk_rol,
             role_name=role_name,
+            rol_info=rol_info,  # Dynamic role info from DB
             hierarchy_level=final_hierarchy_level,
             hierarchy_level_source=level_source,
             hierarchy_level_role=role_hierarchy_level,

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import Result, Row, select
 from sqlalchemy.sql import Select
 
-from app.models import Usuario, Sucursal, UsuarioNivel, Entidad, Nivel, Regional, Divisional
+from app.models import Usuario, Sucursal, UsuarioNivel, Entidad, Nivel, Regional, Divisional, Rol
 from app.core.logging import get_logger
 from app.core.config import settings
 
@@ -31,9 +31,40 @@ class RBACRepository:
         """
         self.db = db
 
+    async def get_user_with_sucursal_and_rol(
+        self, username: str
+    ) -> Optional[Row[Tuple[Usuario, Sucursal, Rol]]]:
+        """
+        Get user with their sucursal and rol information.
+
+        Args:
+            username: Username to lookup
+
+        Returns:
+            Tuple of (Usuario, Sucursal, Rol) or None if user not found
+            Sucursal and Rol may be None if not assigned
+        """
+        stmt = (
+            select(Usuario, Sucursal, Rol)
+            .outerjoin(Sucursal, Usuario.fk_sucursal == Sucursal.pk_sucursal)
+            .outerjoin(Rol, Usuario.fk_rol == Rol.pk_rol)
+            .where(Usuario.usuario == username)
+        )
+
+        result: Result[Tuple[Usuario, Sucursal, Rol]] = await self.db.execute(stmt)
+        row: Row[Tuple[Usuario, Sucursal, Rol]] | None = result.first()
+
+        if not row:
+            logger.warning(f"Usuario '{username}' not found in database")
+            return None
+
+        rol_name = row.Rol.rol_nombre if row.Rol else "N/A"
+        logger.debug(f"Retrieved user '{username}' with sucursal and rol='{rol_name}'")
+        return row
+
     async def get_user_with_sucursal(self, username: str) -> Optional[Row[Tuple[Usuario, Sucursal]]]:
         """
-        Get user with their sucursal information.
+        Get user with their sucursal information (legacy, use get_user_with_sucursal_and_rol).
 
         Args:
             username: Username to lookup

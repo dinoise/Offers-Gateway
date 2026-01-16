@@ -30,12 +30,9 @@ from app.models.oferta import Oferta
 from app.models.catalogos import Etapas, Motivos, EstatusEtapa
 
 # Workflow Control
-from app.models.etapas_control import (
-    EtapasRol,
-    EtapasRolGenerico,
-    EtapasRolVento,
-    EtapasMotivos,
-)
+from app.models.etapas_control import EtapasRol, EtapasMotivos
+# EtapasRolGenerico and EtapasRolVento only exist in development database
+from app.models.etapas_control import EtapasRolGenerico, EtapasRolVento  # May be None in production
 
 # Audit Trails
 from app.models.bitacoras import (
