@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from app.repositories.rbac_repository import RBACRepository
 from app.core.logging import get_logger
 from app.core.rbac_config import RBACConfig, get_rbac_config
+from app.core.config import settings
 from app.schemas.rbac import (
     RBACContext,
     RBACContextResponse,
@@ -23,6 +24,9 @@ from app.schemas.rbac import (
 )
 
 logger = get_logger(__name__)
+
+# Check if running in production (Regional/Divisional only exist in prod)
+_is_production = settings.environment.lower() in ("production", "prod")
 
 
 class RBACService:
@@ -86,10 +90,17 @@ class RBACService:
         geo_hierarchy_level = None
 
         if nivel_data:
-            usuario_nivel, entidad, nivel, regional, divisional = nivel_data
+            # Unpack based on environment
+            if _is_production:
+                usuario_nivel, entidad, nivel, regional, divisional = nivel_data
+            else:
+                usuario_nivel, entidad, nivel = nivel_data
+                regional = None
+                divisional = None
+
             geo_hierarchy_level = self.rbac_config.map_nivel_to_hierarchy(entidad.fk_nivel)
 
-            # Build regional info if available
+            # Build regional info if available (production only)
             regional_info = None
             if regional:
                 regional_info = RegionalInfo(
@@ -98,9 +109,10 @@ class RBACService:
                     clave=regional.clave,
                     estatus=regional.estatus,
                     fk_divisional=regional.fk_divisional,
+                    divisional=None,
                 )
 
-            # Build divisional info if available
+            # Build divisional info if available (production only)
             divisional_info = None
             if divisional:
                 divisional_info = DivisionalInfo(
@@ -113,6 +125,10 @@ class RBACService:
                 if regional_info:
                     regional_info.divisional = divisional_info
 
+            # Get FK values (only available in production)
+            fk_regional = getattr(usuario_nivel, 'fk_regional', None) if _is_production else None
+            fk_divisional = getattr(usuario_nivel, 'fk_divisional', None) if _is_production else None
+
             nivel_geografico = NivelAsignado(
                 id_entidad=entidad.id_entidad,
                 nombre_entidad=entidad.nombre,
@@ -120,8 +136,8 @@ class RBACService:
                 nivel_nombre=nivel.nombre,
                 hierarchy_level_geografico=geo_hierarchy_level,
                 id_parent=entidad.id_parent,
-                fk_regional=usuario_nivel.fk_regional,
-                fk_divisional=usuario_nivel.fk_divisional,
+                fk_regional=fk_regional,
+                fk_divisional=fk_divisional,
                 regional=regional_info,
                 divisional=divisional_info,
             )

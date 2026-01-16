@@ -20,7 +20,8 @@ _is_production = settings.environment.lower() in ("production", "prod")
 if TYPE_CHECKING:
     from app.models.usuario import Usuario
     from app.models.complementarios import Distribuidor
-    from app.models.geograficos import Regional, Divisional
+    if _is_production:
+        from app.models.geograficos import Regional, Divisional
 
 
 class Nivel(Base):
@@ -126,7 +127,7 @@ class UsuarioNivel(Base):
     defining their geographic scope of access.
 
     Includes references to regional and divisional levels for
-    direct geographic filtering.
+    direct geographic filtering (production only).
     """
 
     __tablename__ = "usuario_nivel"
@@ -141,7 +142,7 @@ class UsuarioNivel(Base):
     nombre: Mapped[str | None] = mapped_column(String(50))
     estatus: Mapped[int | None] = mapped_column(Integer)
 
-    # Foreign Keys
+    # Foreign Keys (common to all environments)
     fk_distribuidor: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("distribuidor.pk_distribuidor", name="usuario_nivel_ibfk_4"),
@@ -150,16 +151,6 @@ class UsuarioNivel(Base):
     fk_usuario: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("usuario.pk_usuario", name="usuario_nivel_ibfk_1"),
-        index=True
-    )
-    fk_regional: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("regional.id_regional", name="usuario_nivel_ibfk_2"),
-        index=True
-    )
-    fk_divisional: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("divisional.id_divisional", name="usuario_nivel_ibfk_3"),
         index=True
     )
     fk_entidad: Mapped[int | None] = mapped_column(
@@ -202,33 +193,41 @@ class UsuarioNivel(Base):
         "Distribuidor", foreign_keys=[fk_distribuidor], lazy="noload"
     )
 
-    # Many-to-One: Assignment belongs to a regional
-    regional: Mapped["Regional | None"] = relationship(
-        "Regional",
-        foreign_keys=[fk_regional],
-        back_populates="usuarios_asignados",
-        lazy="noload"
-    )
-
-    # Many-to-One: Assignment belongs to a divisional
-    divisional: Mapped["Divisional | None"] = relationship(
-        "Divisional",
-        foreign_keys=[fk_divisional],
-        back_populates="usuarios_asignados",
-        lazy="noload"
-    )
-
     def __repr__(self) -> str:
         """String representation."""
         return (
             f"<UsuarioNivel(id={self.id_usuario_nivel}, "
             f"usuario_id={self.fk_usuario}, entidad_id={self.fk_entidad}, "
-            f"regional_id={self.fk_regional}, divisional_id={self.fk_divisional}, "
             f"estatus={self.estatus})>"
         )
 
-# Conditionally add 'orden' column only for non-production environments
-# NOTE: 'orden' column only exists in dev database, not in prod
-if not _is_production:
-    Entidad.orden = mapped_column(Integer)
 
+# ==================== PRODUCTION-ONLY COLUMNS AND RELATIONSHIPS ====================
+# Regional/Divisional tables only exist in production database
+
+if _is_production:
+    # Add FK columns for regional/divisional
+    UsuarioNivel.fk_regional = mapped_column(
+        Integer,
+        ForeignKey("regional.id_regional", name="usuario_nivel_ibfk_2"),
+        index=True
+    )
+    UsuarioNivel.fk_divisional = mapped_column(
+        Integer,
+        ForeignKey("divisional.id_divisional", name="usuario_nivel_ibfk_3"),
+        index=True
+    )
+
+    # Add relationships
+    UsuarioNivel.regional = relationship(
+        "Regional",
+        foreign_keys=[UsuarioNivel.fk_regional],
+        back_populates="usuarios_asignados",
+        lazy="noload"
+    )
+    UsuarioNivel.divisional = relationship(
+        "Divisional",
+        foreign_keys=[UsuarioNivel.fk_divisional],
+        back_populates="usuarios_asignados",
+        lazy="noload"
+    )

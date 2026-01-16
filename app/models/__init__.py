@@ -60,7 +60,17 @@ from app.models.complementarios import (
 
 # Geographic Hierarchy
 from app.models.nivel import Nivel, Entidad, UsuarioNivel
-from app.models.geograficos import Regional, Divisional
+
+# Regional/Divisional only exist in production database
+from app.core.config import settings
+
+_is_production = settings.environment.lower() in ("production", "prod")
+
+if _is_production:
+    from app.models.geograficos import Regional, Divisional
+else:
+    Regional = None  # type: ignore
+    Divisional = None  # type: ignore
 
 __all__ = [
     # Base
