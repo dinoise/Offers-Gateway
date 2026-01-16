@@ -46,7 +46,7 @@ class SecretNames:
     def _get_prefix() -> str:
         """Get secret name prefix based on environment."""
         import os
-        env = os.getenv("ENVIRONMENT", "dev").lower()
+        env = settings.environment.lower() or os.getenv("ENVIRONMENT", "development").lower()
         # Map environment names
         env_map = {
             "local": "dev",
