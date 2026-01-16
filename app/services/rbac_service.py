@@ -17,7 +17,9 @@ from app.schemas.rbac import (
     RBACContextResponse,
     AccessValidation,
     AccessValidationResponse,
-    NivelAsignado
+    NivelAsignado,
+    RegionalInfo,
+    DivisionalInfo
 )
 
 logger = get_logger(__name__)
@@ -78,14 +80,38 @@ class RBACService:
         role_hierarchy_level = self.rbac_config.get_hierarchy_level(role_ids)
         role_name = self.rbac_config.get_role_name(usuario.fk_rol) if usuario.fk_rol else "Unknown"
 
-        # 2. Get geographic level assignment (usuario_nivel)
+        # 2. Get geographic level assignment (usuario_nivel) with regional/divisional
         nivel_data = await self.repository.get_usuario_nivel(usuario.pk_usuario)
         nivel_geografico = None
         geo_hierarchy_level = None
 
         if nivel_data:
-            _, entidad, nivel = nivel_data
+            usuario_nivel, entidad, nivel, regional, divisional = nivel_data
             geo_hierarchy_level = self.rbac_config.map_nivel_to_hierarchy(entidad.fk_nivel)
+
+            # Build regional info if available
+            regional_info = None
+            if regional:
+                regional_info = RegionalInfo(
+                    id_regional=regional.id_regional,
+                    nombre=regional.nombre,
+                    clave=regional.clave,
+                    estatus=regional.estatus,
+                    fk_divisional=regional.fk_divisional,
+                )
+
+            # Build divisional info if available
+            divisional_info = None
+            if divisional:
+                divisional_info = DivisionalInfo(
+                    id_divisional=divisional.id_divisional,
+                    nombre=divisional.nombre,
+                    clave=divisional.clave,
+                    estatus=divisional.estatus,
+                )
+                # Also add divisional to regional if both exist
+                if regional_info:
+                    regional_info.divisional = divisional_info
 
             nivel_geografico = NivelAsignado(
                 id_entidad=entidad.id_entidad,
@@ -94,11 +120,18 @@ class RBACService:
                 nivel_nombre=nivel.nombre,
                 hierarchy_level_geografico=geo_hierarchy_level,
                 id_parent=entidad.id_parent,
+                fk_regional=usuario_nivel.fk_regional,
+                fk_divisional=usuario_nivel.fk_divisional,
+                regional=regional_info,
+                divisional=divisional_info,
             )
-            
+
+            regional_name = regional.nombre if regional else "N/A"
+            divisional_name = divisional.nombre if divisional else "N/A"
             logger.info(
                 f"Geographic assignment found: {entidad.nombre} "
-                f"(nivel={nivel.nombre}, geo_level={geo_hierarchy_level})"
+                f"(nivel={nivel.nombre}, geo_level={geo_hierarchy_level}, "
+                f"regional={regional_name}, divisional={divisional_name})"
             )
 
         # 3. Combine role and geographic levels

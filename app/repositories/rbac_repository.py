@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import Result, Row, select
 from sqlalchemy.sql import Select
 
-from app.models import Usuario, Sucursal, UsuarioNivel, Entidad, Nivel
+from app.models import Usuario, Sucursal, UsuarioNivel, Entidad, Nivel, Regional, Divisional
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -97,20 +97,25 @@ class RBACRepository:
         """
         return stmt.where(Usuario.usuario == username)
 
-    async def get_usuario_nivel(self, user_pk: int) -> Optional[Row[Tuple[UsuarioNivel, Entidad, Nivel]]]:
+    async def get_usuario_nivel(
+        self, user_pk: int
+    ) -> Optional[Row[Tuple[UsuarioNivel, Entidad, Nivel, Regional, Divisional]]]:
         """
-        Get active geographic level assignment for a user.
+        Get active geographic level assignment for a user with regional/divisional info.
 
         Args:
             user_pk: User's primary key
 
         Returns:
-            Tuple of (UsuarioNivel, Entidad, Nivel) or None if not assigned
+            Tuple of (UsuarioNivel, Entidad, Nivel, Regional, Divisional) or None if not assigned
+            Regional and Divisional may be None if not assigned in usuario_nivel
         """
         stmt = (
-            select(UsuarioNivel, Entidad, Nivel)
+            select(UsuarioNivel, Entidad, Nivel, Regional, Divisional)
             .join(Entidad, UsuarioNivel.fk_entidad == Entidad.id_entidad)
             .join(Nivel, Entidad.fk_nivel == Nivel.id_nivel)
+            .outerjoin(Regional, UsuarioNivel.fk_regional == Regional.id_regional)
+            .outerjoin(Divisional, UsuarioNivel.fk_divisional == Divisional.id_divisional)
             .where(UsuarioNivel.fk_usuario == user_pk)
             .where(UsuarioNivel.estatus == 1)  # Only active assignments
             .order_by(UsuarioNivel.fecha_alta.desc())  # Most recent first
@@ -120,9 +125,12 @@ class RBACRepository:
         row = result.first()
 
         if row:
+            regional_name = row.Regional.nombre if row.Regional else "N/A"
+            divisional_name = row.Divisional.nombre if row.Divisional else "N/A"
             logger.debug(
                 f"Found usuario_nivel for user {user_pk}: "
-                f"entidad={row.Entidad.nombre}, nivel={row.Nivel.nombre}"
+                f"entidad={row.Entidad.nombre}, nivel={row.Nivel.nombre}, "
+                f"regional={regional_name}, divisional={divisional_name}"
             )
         else:
             logger.debug(f"No active usuario_nivel found for user {user_pk}")

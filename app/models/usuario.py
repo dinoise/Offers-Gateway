@@ -10,6 +10,10 @@ from sqlalchemy import Integer, String, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, StatusMixin
+from app.core.config import settings
+
+# Check if running in production
+_is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
     from app.models.rol import Rol
@@ -61,7 +65,6 @@ class Usuario(Base, StatusMixin):
     )
 
     # Additional Fields
-    grants: Mapped[str | None] = mapped_column(String(20))
     estatus_respaldo: Mapped[int | None] = mapped_column(Integer)
     # estatus from StatusMixin
 
@@ -140,3 +143,9 @@ class Usuario(Base, StatusMixin):
             self.apellido_materno,
         ]
         return " ".join(p for p in partes if p)
+
+
+# Conditionally add 'grants' column only for non-production environments
+# NOTE: 'grants' column only exists in dev database, not in prod
+if not _is_production:
+    Usuario.grants = mapped_column(String(20))

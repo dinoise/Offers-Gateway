@@ -60,6 +60,7 @@ from app.models.complementarios import (
 
 # Geographic Hierarchy
 from app.models.nivel import Nivel, Entidad, UsuarioNivel
+from app.models.geograficos import Regional, Divisional
 
 __all__ = [
     # Base
@@ -100,4 +101,6 @@ __all__ = [
     "Nivel",
     "Entidad",
     "UsuarioNivel",
+    "Regional",
+    "Divisional",
 ]

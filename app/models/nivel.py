@@ -12,10 +12,15 @@ from sqlalchemy import Integer, String, DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
+from app.core.config import settings
+
+# Check if running in production
+_is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
     from app.models.usuario import Usuario
     from app.models.complementarios import Distribuidor
+    from app.models.geograficos import Regional, Divisional
 
 
 class Nivel(Base):
@@ -65,7 +70,6 @@ class Entidad(Base):
     # Entity Information
     nombre: Mapped[str | None] = mapped_column(String(50))
     estatus: Mapped[int | None] = mapped_column(Integer)
-    orden: Mapped[int | None] = mapped_column(Integer)
 
     # Hierarchy
     id_parent: Mapped[int | None] = mapped_column(Integer)  # Parent entity ID
@@ -120,6 +124,9 @@ class UsuarioNivel(Base):
 
     Assigns users to specific geographic/organizational entities,
     defining their geographic scope of access.
+
+    Includes references to regional and divisional levels for
+    direct geographic filtering.
     """
 
     __tablename__ = "usuario_nivel"
@@ -143,6 +150,16 @@ class UsuarioNivel(Base):
     fk_usuario: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("usuario.pk_usuario", name="usuario_nivel_ibfk_1"),
+        index=True
+    )
+    fk_regional: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("regional.id_regional", name="usuario_nivel_ibfk_2"),
+        index=True
+    )
+    fk_divisional: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("divisional.id_divisional", name="usuario_nivel_ibfk_3"),
         index=True
     )
     fk_entidad: Mapped[int | None] = mapped_column(
@@ -185,10 +202,33 @@ class UsuarioNivel(Base):
         "Distribuidor", foreign_keys=[fk_distribuidor], lazy="noload"
     )
 
+    # Many-to-One: Assignment belongs to a regional
+    regional: Mapped["Regional | None"] = relationship(
+        "Regional",
+        foreign_keys=[fk_regional],
+        back_populates="usuarios_asignados",
+        lazy="noload"
+    )
+
+    # Many-to-One: Assignment belongs to a divisional
+    divisional: Mapped["Divisional | None"] = relationship(
+        "Divisional",
+        foreign_keys=[fk_divisional],
+        back_populates="usuarios_asignados",
+        lazy="noload"
+    )
+
     def __repr__(self) -> str:
         """String representation."""
         return (
             f"<UsuarioNivel(id={self.id_usuario_nivel}, "
             f"usuario_id={self.fk_usuario}, entidad_id={self.fk_entidad}, "
+            f"regional_id={self.fk_regional}, divisional_id={self.fk_divisional}, "
             f"estatus={self.estatus})>"
         )
+
+# Conditionally add 'orden' column only for non-production environments
+# NOTE: 'orden' column only exists in dev database, not in prod
+if not _is_production:
+    Entidad.orden = mapped_column(Integer)
+

@@ -10,6 +10,53 @@ from typing import Optional
 from app.schemas.base import ResponseBase
 
 
+class DivisionalInfo(BaseModel):
+    """Divisional organization unit information."""
+    id_divisional: int = Field(..., description="Divisional primary key")
+    nombre: Optional[str] = Field(None, description="Divisional name")
+    clave: Optional[str] = Field(None, description="Divisional code")
+    estatus: Optional[int] = Field(None, description="Divisional status")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "id_divisional": 1,
+                "nombre": "DIVISION NORTE",
+                "clave": "DN",
+                "estatus": 1
+            }
+        }
+    )
+
+
+class RegionalInfo(BaseModel):
+    """Regional organization unit information."""
+    id_regional: int = Field(..., description="Regional primary key")
+    nombre: Optional[str] = Field(None, description="Regional name")
+    clave: Optional[str] = Field(None, description="Regional code")
+    estatus: Optional[int] = Field(None, description="Regional status")
+    fk_divisional: Optional[int] = Field(None, description="Parent divisional ID")
+    divisional: Optional[DivisionalInfo] = Field(None, description="Parent divisional info")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "id_regional": 5,
+                "nombre": "REGIONAL MONTERREY",
+                "clave": "MTY",
+                "estatus": 1,
+                "fk_divisional": 1,
+                "divisional": {
+                    "id_divisional": 1,
+                    "nombre": "DIVISION NORTE",
+                    "clave": "DN",
+                    "estatus": 1
+                }
+            }
+        }
+    )
+
+
 class NivelAsignado(BaseModel):
     """Geographic level assignment information."""
     id_entidad: int = Field(..., description="Entity ID")
@@ -18,6 +65,10 @@ class NivelAsignado(BaseModel):
     nivel_nombre: str = Field(..., description="Nivel name (e.g., SUPERVISIÓN)")
     hierarchy_level_geografico: int = Field(..., description="Hierarchy level from geographic assignment")
     id_parent: Optional[int] = Field(None, description="Parent entity ID")
+    fk_regional: Optional[int] = Field(None, description="Regional ID from usuario_nivel")
+    fk_divisional: Optional[int] = Field(None, description="Divisional ID from usuario_nivel")
+    regional: Optional[RegionalInfo] = Field(None, description="Regional information")
+    divisional: Optional[DivisionalInfo] = Field(None, description="Divisional information")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -27,7 +78,22 @@ class NivelAsignado(BaseModel):
                 "fk_nivel": 11,
                 "nivel_nombre": "SUPERVISIÓN",
                 "hierarchy_level_geografico": 5,
-                "id_parent": 45
+                "id_parent": 45,
+                "fk_regional": 5,
+                "fk_divisional": 1,
+                "regional": {
+                    "id_regional": 5,
+                    "nombre": "REGIONAL MONTERREY",
+                    "clave": "MTY",
+                    "estatus": 1,
+                    "fk_divisional": 1
+                },
+                "divisional": {
+                    "id_divisional": 1,
+                    "nombre": "DIVISION NORTE",
+                    "clave": "DN",
+                    "estatus": 1
+                }
             }
         }
     )
