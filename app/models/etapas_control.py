@@ -10,6 +10,10 @@ from sqlalchemy import Integer, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
+from app.core.config import settings
+
+# EtapasRolGenerico and EtapasRolVento only exist in development database
+_is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
     from app.models.catalogos import Etapas, Motivos
@@ -65,106 +69,112 @@ class EtapasRol(Base):
         )
 
 
-class EtapasRolGenerico(Base):
-    """
-    Generic stage transitions for roles.
+# EtapasRolGenerico and EtapasRolVento only exist in development database
+if not _is_production:
+    class EtapasRolGenerico(Base):
+        """
+        Generic stage transitions for roles.
 
-    Similar to EtapasRol but for generic workflow.
-    """
+        Similar to EtapasRol but for generic workflow.
+        Only available in development environment.
+        """
 
-    __tablename__ = "etapas_rol_generico"
-    __table_args__ = {"mysql_charset": "latin1"}
+        __tablename__ = "etapas_rol_generico"
+        __table_args__ = {"mysql_charset": "latin1"}
 
-    # Primary Key
-    id_etapas_rol_generico: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+        # Primary Key
+        id_etapas_rol_generico: Mapped[int] = mapped_column(
+            Integer, primary_key=True, autoincrement=True
+        )
 
-    # Foreign Keys
-    fk_etapa: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("etapas.id_etapa", name="etapas_rol_generico_ibfk_1"), index=True
-    )
-    fk_etapa_relacion: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("etapas.id_etapa", name="etapas_rol_generico_ibfk_2"), index=True
-    )
-    fk_rol: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("rol.pk_rol", name="etapas_rol_generico_ibfk_3"), index=True
-    )
+        # Foreign Keys
+        fk_etapa: Mapped[int | None] = mapped_column(
+            Integer, ForeignKey("etapas.id_etapa", name="etapas_rol_generico_ibfk_1"), index=True
+        )
+        fk_etapa_relacion: Mapped[int | None] = mapped_column(
+            Integer, ForeignKey("etapas.id_etapa", name="etapas_rol_generico_ibfk_2"), index=True
+        )
+        fk_rol: Mapped[int | None] = mapped_column(
+            Integer, ForeignKey("rol.pk_rol", name="etapas_rol_generico_ibfk_3"), index=True
+        )
 
-    # ==================== RELATIONSHIPS ====================
+        # ==================== RELATIONSHIPS ====================
 
-    etapa_origen: Mapped["Etapas | None"] = relationship(
-        "Etapas",
-        foreign_keys=[fk_etapa],
-        back_populates="etapas_rol_generico_origen",
-        lazy="joined",
-    )
+        etapa_origen: Mapped["Etapas | None"] = relationship(
+            "Etapas",
+            foreign_keys=[fk_etapa],
+            back_populates="etapas_rol_generico_origen",
+            lazy="joined",
+        )
 
-    etapa_destino: Mapped["Etapas | None"] = relationship(
-        "Etapas",
-        foreign_keys=[fk_etapa_relacion],
-        back_populates="etapas_rol_generico_destino",
-        lazy="joined",
-    )
+        etapa_destino: Mapped["Etapas | None"] = relationship(
+            "Etapas",
+            foreign_keys=[fk_etapa_relacion],
+            back_populates="etapas_rol_generico_destino",
+            lazy="joined",
+        )
 
-    rol: Mapped["Rol | None"] = relationship(
-        "Rol", back_populates="etapas_rol_generico", lazy="joined"
-    )
+        rol: Mapped["Rol | None"] = relationship(
+            "Rol", back_populates="etapas_rol_generico", lazy="joined"
+        )
 
-    def __repr__(self) -> str:
-        """String representation."""
-        return f"<EtapasRolGenerico(id={self.id_etapas_rol_generico})>"
+        def __repr__(self) -> str:
+            """String representation."""
+            return f"<EtapasRolGenerico(id={self.id_etapas_rol_generico})>"
 
+    class EtapasRolVento(Base):
+        """
+        Vento-specific stage transitions for roles.
 
-class EtapasRolVento(Base):
-    """
-    Vento-specific stage transitions for roles.
+        Similar to EtapasRol but specific to Vento workflow.
+        Only available in development environment.
+        """
 
-    Similar to EtapasRol but specific to Vento workflow.
-    """
+        __tablename__ = "etapas_rol_vento"
+        __table_args__ = {"mysql_charset": "latin1"}
 
-    __tablename__ = "etapas_rol_vento"
-    __table_args__ = {"mysql_charset": "latin1"}
+        # Primary Key
+        id_etapas_rol_vento: Mapped[int] = mapped_column(
+            Integer, primary_key=True, autoincrement=True
+        )
 
-    # Primary Key
-    id_etapas_rol_vento: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+        # Foreign Keys
+        fk_etapa: Mapped[int | None] = mapped_column(
+            Integer, ForeignKey("etapas.id_etapa", name="etapas_rol_vento_ibfk_1"), index=True
+        )
+        fk_etapa_relacion: Mapped[int | None] = mapped_column(
+            Integer, ForeignKey("etapas.id_etapa", name="etapas_rol_vento_ibfk_2"), index=True
+        )
+        fk_rol: Mapped[int | None] = mapped_column(
+            Integer, ForeignKey("rol.pk_rol", name="etapas_rol_vento_ibfk_3"), index=True
+        )
 
-    # Foreign Keys
-    fk_etapa: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("etapas.id_etapa", name="etapas_rol_vento_ibfk_1"), index=True
-    )
-    fk_etapa_relacion: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("etapas.id_etapa", name="etapas_rol_vento_ibfk_2"), index=True
-    )
-    fk_rol: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("rol.pk_rol", name="etapas_rol_vento_ibfk_3"), index=True
-    )
+        # ==================== RELATIONSHIPS ====================
 
-    # ==================== RELATIONSHIPS ====================
+        etapa_origen: Mapped["Etapas | None"] = relationship(
+            "Etapas",
+            foreign_keys=[fk_etapa],
+            back_populates="etapas_rol_vento_origen",
+            lazy="joined",
+        )
 
-    etapa_origen: Mapped["Etapas | None"] = relationship(
-        "Etapas",
-        foreign_keys=[fk_etapa],
-        back_populates="etapas_rol_vento_origen",
-        lazy="joined",
-    )
+        etapa_destino: Mapped["Etapas | None"] = relationship(
+            "Etapas",
+            foreign_keys=[fk_etapa_relacion],
+            back_populates="etapas_rol_vento_destino",
+            lazy="joined",
+        )
 
-    etapa_destino: Mapped["Etapas | None"] = relationship(
-        "Etapas",
-        foreign_keys=[fk_etapa_relacion],
-        back_populates="etapas_rol_vento_destino",
-        lazy="joined",
-    )
+        rol: Mapped["Rol | None"] = relationship(
+            "Rol", back_populates="etapas_rol_vento", lazy="joined"
+        )
 
-    rol: Mapped["Rol | None"] = relationship(
-        "Rol", back_populates="etapas_rol_vento", lazy="joined"
-    )
-
-    def __repr__(self) -> str:
-        """String representation."""
-        return f"<EtapasRolVento(id={self.id_etapas_rol_vento})>"
+        def __repr__(self) -> str:
+            """String representation."""
+            return f"<EtapasRolVento(id={self.id_etapas_rol_vento})>"
+else:
+    EtapasRolGenerico = None  # type: ignore
+    EtapasRolVento = None  # type: ignore
 
 
 class EtapasMotivos(Base):

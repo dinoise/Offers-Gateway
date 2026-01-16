@@ -11,10 +11,14 @@ from sqlalchemy import Integer, String, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, StatusMixin
+from app.core.config import settings
+
+# EtapasRolGenerico, EtapasRolVento and mascara column only exist in development database
+_is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
-    from app.models.etapas_rol import EtapasRol, EtapasRolGenerico, EtapasRolVento
-    from app.models.etapas_motivos import EtapasMotivos
+    from app.models.etapas_control import EtapasRol, EtapasRolGenerico, EtapasRolVento
+    from app.models.etapas_control import EtapasMotivos
 
 
 class Etapas(Base, StatusMixin):
@@ -34,7 +38,7 @@ class Etapas(Base, StatusMixin):
     # Stage Information
     etapa: Mapped[str | None] = mapped_column(String(100))
     descripcion: Mapped[str | None] = mapped_column(String(120))
-    mascara: Mapped[str | None] = mapped_column(String(120))
+    # mascara only exists in development database (added after end of class)
 
     # Configuration
     oficial: Mapped[int | None] = mapped_column(Integer)
@@ -60,36 +64,6 @@ class Etapas(Base, StatusMixin):
         lazy="selectin",
     )
 
-    # Generic workflow
-    etapas_rol_generico_origen: Mapped[list["EtapasRolGenerico"]] = relationship(
-        "EtapasRolGenerico",
-        foreign_keys="EtapasRolGenerico.fk_etapa",
-        back_populates="etapa_origen",
-        lazy="selectin",
-    )
-
-    etapas_rol_generico_destino: Mapped[list["EtapasRolGenerico"]] = relationship(
-        "EtapasRolGenerico",
-        foreign_keys="EtapasRolGenerico.fk_etapa_relacion",
-        back_populates="etapa_destino",
-        lazy="selectin",
-    )
-
-    # Vento workflow
-    etapas_rol_vento_origen: Mapped[list["EtapasRolVento"]] = relationship(
-        "EtapasRolVento",
-        foreign_keys="EtapasRolVento.fk_etapa",
-        back_populates="etapa_origen",
-        lazy="selectin",
-    )
-
-    etapas_rol_vento_destino: Mapped[list["EtapasRolVento"]] = relationship(
-        "EtapasRolVento",
-        foreign_keys="EtapasRolVento.fk_etapa_relacion",
-        back_populates="etapa_destino",
-        lazy="selectin",
-    )
-
     # Valid motives for this stage
     etapas_motivos: Mapped[list["EtapasMotivos"]] = relationship(
         "EtapasMotivos", back_populates="etapa", lazy="selectin"
@@ -98,6 +72,40 @@ class Etapas(Base, StatusMixin):
     def __repr__(self) -> str:
         """String representation."""
         return f"<Etapas(id={self.id_etapa}, etapa='{self.etapa}', orden={self.orden})>"
+
+
+# Development-only columns and relationships
+if not _is_production:
+    # mascara column only exists in development
+    Etapas.mascara = mapped_column(String(120))
+
+    # EtapasRolGenerico relationships only in development
+    Etapas.etapas_rol_generico_origen = relationship(
+        "EtapasRolGenerico",
+        foreign_keys="EtapasRolGenerico.fk_etapa",
+        back_populates="etapa_origen",
+        lazy="selectin",
+    )
+    Etapas.etapas_rol_generico_destino = relationship(
+        "EtapasRolGenerico",
+        foreign_keys="EtapasRolGenerico.fk_etapa_relacion",
+        back_populates="etapa_destino",
+        lazy="selectin",
+    )
+
+    # EtapasRolVento relationships only in development
+    Etapas.etapas_rol_vento_origen = relationship(
+        "EtapasRolVento",
+        foreign_keys="EtapasRolVento.fk_etapa",
+        back_populates="etapa_origen",
+        lazy="selectin",
+    )
+    Etapas.etapas_rol_vento_destino = relationship(
+        "EtapasRolVento",
+        foreign_keys="EtapasRolVento.fk_etapa_relacion",
+        back_populates="etapa_destino",
+        lazy="selectin",
+    )
 
 
 class Motivos(Base, StatusMixin):

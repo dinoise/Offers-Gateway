@@ -10,11 +10,15 @@ from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, StatusMixin
+from app.core.config import settings
+
+# EtapasRolGenerico and EtapasRolVento only exist in development database
+_is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
     from app.models.usuario import Usuario
-    from app.models.etapas_rol import EtapasRol, EtapasRolGenerico, EtapasRolVento
-    from app.models.etapas_motivos import EtapasMotivos
+    from app.models.etapas_control import EtapasRol, EtapasRolGenerico, EtapasRolVento
+    from app.models.etapas_control import EtapasMotivos
 
 
 class Rol(Base, StatusMixin):
@@ -49,14 +53,6 @@ class Rol(Base, StatusMixin):
         "EtapasRol", back_populates="rol", lazy="selectin"
     )
 
-    etapas_rol_generico: Mapped[list["EtapasRolGenerico"]] = relationship(
-        "EtapasRolGenerico", back_populates="rol", lazy="selectin"
-    )
-
-    etapas_rol_vento: Mapped[list["EtapasRolVento"]] = relationship(
-        "EtapasRolVento", back_populates="rol", lazy="selectin"
-    )
-
     # One-to-Many: Valid motives for this role
     etapas_motivos: Mapped[list["EtapasMotivos"]] = relationship(
         "EtapasMotivos", back_populates="rol", lazy="selectin"
@@ -65,3 +61,13 @@ class Rol(Base, StatusMixin):
     def __repr__(self) -> str:
         """String representation."""
         return f"<Rol(id={self.pk_rol}, nombre='{self.rol_nombre}')>"
+
+
+# EtapasRolGenerico and EtapasRolVento relationships only in development
+if not _is_production:
+    Rol.etapas_rol_generico = relationship(
+        "EtapasRolGenerico", back_populates="rol", lazy="selectin"
+    )
+    Rol.etapas_rol_vento = relationship(
+        "EtapasRolVento", back_populates="rol", lazy="selectin"
+    )
