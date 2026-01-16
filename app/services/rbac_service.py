@@ -98,7 +98,12 @@ class RBACService:
                 regional = None
                 divisional = None
 
-            geo_hierarchy_level = self.rbac_config.map_nivel_to_hierarchy(entidad.fk_nivel)
+            # Use nivel.orden for dynamic hierarchy conversion (preferred)
+            # Falls back to fk_nivel mapping if orden is None
+            geo_hierarchy_level = self.rbac_config.map_nivel_to_hierarchy(
+                fk_nivel=entidad.fk_nivel,
+                orden=nivel.orden  # Dynamic from DB!
+            )
 
             # Build regional info if available (production only)
             regional_info = None
@@ -134,6 +139,7 @@ class RBACService:
                 nombre_entidad=entidad.nombre,
                 fk_nivel=entidad.fk_nivel,
                 nivel_nombre=nivel.nombre,
+                nivel_orden=nivel.orden,  # Dynamic hierarchy source
                 hierarchy_level_geografico=geo_hierarchy_level,
                 id_parent=entidad.id_parent,
                 fk_regional=fk_regional,

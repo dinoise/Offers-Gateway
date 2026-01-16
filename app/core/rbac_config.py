@@ -139,19 +139,84 @@ class RBACConfig:
 
     # ==================== Geographic Level Methods ====================
 
-    def map_nivel_to_hierarchy(self, fk_nivel: Optional[int]) -> int:
+    # Mapping from nivel.orden (1-6) to hierarchy_level (1-9)
+    # nivel.orden: 1=ASESORIA (bajo), 6=DIRECCION (alto)
+    # hierarchy_level: 1=Alta Dirección (alto), 9=Soporte (bajo)
+    ORDEN_TO_HIERARCHY: Dict[int, int] = {
+        6: 1,  # DIRECCION → Alta Dirección
+        5: 2,  # GERENCIA NACIONAL → Gerencia Nacional
+        4: 3,  # DIVISION → Gestión Divisional
+        3: 4,  # REGION → Gestión Regional
+        2: 5,  # SUPERVISION → Supervisión
+        1: 8,  # ASESORIA → Operaciones Front-End
+    }
+
+    def convert_orden_to_hierarchy(self, orden: Optional[int]) -> int:
         """
-        Map nivel geográfico ID to hierarchy level.
+        Convert nivel.orden to hierarchy_level dynamically.
+
+        This replaces hardcoded nivel_to_hierarchy mapping by using
+        the 'orden' column from the nivel table directly.
+
+        Production nivel table (niveles_prod.csv):
+            orden=6 → DIRECCION    → hierarchy_level=1 (Alta Dirección)
+            orden=5 → GERENCIA NAC → hierarchy_level=2 (Gerencia Nacional)
+            orden=4 → DIVISION     → hierarchy_level=3 (Gestión Divisional)
+            orden=3 → REGION       → hierarchy_level=4 (Gestión Regional)
+            orden=2 → SUPERVISION  → hierarchy_level=5 (Supervisión)
+            orden=1 → ASESORIA     → hierarchy_level=8 (Operaciones Front-End)
+
+        Args:
+            orden: The 'orden' value from nivel table (1-6 in prod)
+
+        Returns:
+            Hierarchy level (1-9), defaults to 9 if orden is None or unmapped
+        """
+        default = self.settings.nivel_geografico_mapping.default_level
+
+        if orden is None:
+            logger.warning(f"nivel.orden is None, returning default level {default}")
+            return default
+
+        hierarchy_level = self.ORDEN_TO_HIERARCHY.get(orden, default)
+
+        if hierarchy_level == default and orden not in self.ORDEN_TO_HIERARCHY:
+            logger.warning(
+                f"Unmapped nivel.orden={orden}, returning default level {default}. "
+                f"Add mapping to ORDEN_TO_HIERARCHY if this is a new nivel."
+            )
+
+        logger.debug(f"Converted nivel.orden={orden} → hierarchy_level={hierarchy_level}")
+        return hierarchy_level
+
+    def map_nivel_to_hierarchy(
+        self,
+        fk_nivel: Optional[int],
+        orden: Optional[int] = None
+    ) -> int:
+        """
+        Map nivel geográfico to hierarchy level.
+
+        HYBRID APPROACH:
+        1. If 'orden' is provided (from DB), use dynamic conversion
+        2. Otherwise, fall back to hardcoded fk_nivel mapping (legacy)
 
         Args:
             fk_nivel: Foreign key to nivel table (geographic level ID)
+            orden: The 'orden' value from nivel table (preferred, dynamic)
 
         Returns:
             Hierarchy level (1-9), defaults to configured default_level if not found
         """
         default = self.settings.nivel_geografico_mapping.default_level
+
+        # PREFERRED: Use orden if available (dynamic from DB)
+        if orden is not None:
+            return self.convert_orden_to_hierarchy(orden)
+
+        # FALLBACK: Use hardcoded fk_nivel mapping (legacy)
         if fk_nivel is None:
-            logger.warning(f"fk_nivel is None, returning default level {default}")
+            logger.warning(f"Both fk_nivel and orden are None, returning default level {default}")
             return default
 
         # Use mapping from settings (centralized configuration)
@@ -160,11 +225,11 @@ class RBACConfig:
 
         if hierarchy_level == default and fk_nivel not in mapping:
             logger.warning(
-                f"Unmapped fk_nivel={fk_nivel}, returning default level {default}. "
-                "Consider adding to RBAC_NIVEL_GEOGRAFICO_MAPPING__NIVEL_TO_HIERARCHY"
+                f"Unmapped fk_nivel={fk_nivel} (no orden provided), returning default level {default}. "
+                "Consider passing nivel.orden for dynamic mapping."
             )
 
-        logger.debug(f"Mapped fk_nivel={fk_nivel} → hierarchy_level={hierarchy_level}")
+        logger.debug(f"Mapped fk_nivel={fk_nivel} → hierarchy_level={hierarchy_level} (legacy)")
         return hierarchy_level
 
     def get_nivel_name_by_hierarchy(self, hierarchy_level: int) -> str:
@@ -318,13 +383,13 @@ def get_role_name(role_id: int) -> str:
 # ==================== Geographic Level Backward Compatibility ====================
 # These functions maintain compatibility with code that imported from nivel_config.py
 
-def map_nivel_to_hierarchy(fk_nivel: Optional[int]) -> int:
+def map_nivel_to_hierarchy(fk_nivel: Optional[int], orden: Optional[int] = None) -> int:
     """
     Map nivel geográfico ID to hierarchy level (backward compatibility wrapper).
 
     DEPRECATED: Import from rbac_config instead of nivel_config.
     """
-    return get_rbac_config().map_nivel_to_hierarchy(fk_nivel)
+    return get_rbac_config().map_nivel_to_hierarchy(fk_nivel, orden)
 
 
 def get_nivel_name_by_hierarchy(hierarchy_level: int) -> str:

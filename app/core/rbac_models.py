@@ -183,44 +183,38 @@ class NivelGeograficoMapping(BaseModel):
     """
     Mapping de niveles geográficos de la base de datos a hierarchy levels.
 
-    Los niveles geográficos (tabla 'nivel') representan la estructura organizacional
-    geográfica y se mapean a hierarchy levels (1-9) para control de acceso.
+    HYBRID APPROACH:
+    - PREFERRED: Use nivel.orden from DB (dynamic, via convert_orden_to_hierarchy)
+    - FALLBACK: Use nivel_to_hierarchy mapping (for dev environment without orden)
+
+    Production uses nivel.orden (1-6) which maps to hierarchy_level:
+        orden=6 (DIRECCION)        → hierarchy_level=1
+        orden=5 (GERENCIA NACIONAL)→ hierarchy_level=2
+        orden=4 (DIVISION)         → hierarchy_level=3
+        orden=3 (REGION)           → hierarchy_level=4
+        orden=2 (SUPERVISION)      → hierarchy_level=5
+        orden=1 (ASESORIA)         → hierarchy_level=8
     """
 
+    # FALLBACK mapping for dev environment (when nivel.orden is not reliable)
+    # In production, nivel.orden is used dynamically instead
     nivel_to_hierarchy: Dict[int, int] = Field(
         default_factory=lambda: {
-            # Alta Dirección (nivel 1)
+            # Development environment mappings (fk_nivel → hierarchy_level)
+            # These are only used when nivel.orden is None or unreliable
             6: 1,   # DIRECCIÓN
-            18: 1,  # SUPERUSUARIO
-
-            # Gerencia Nacional (nivel 2)
-            19: 2,  # GERENCIA NACIONAL
-
-            # Divisional (nivel 3)
-            7: 3,   # DIVISIÓN
-            4: 3,   # DIVISIÓN (legacy)
-
-            # Regional (nivel 4)
-            9: 4,   # REGIÓN
-            1: 4,   # REGIONAL (legacy)
-
-            # Supervisión (nivel 5)
-            11: 5,  # SUPERVISIÓN
-            2: 5,   # SUPERVISIÓN (legacy)
-
-            # Operativo/Coordinación (nivel 6)
-            3: 6,   # COORDINACIÓN
-            5: 6,   # COORDINADOR
-
-            # Asesoría/Promotor (nivel 8)
-            17: 8,  # ASESORÍA
+            5: 2,   # GERENCIA NACIONAL
+            4: 3,   # DIVISIÓN
+            3: 4,   # REGIÓN
+            2: 5,   # SUPERVISIÓN
+            1: 8,   # ASESORÍA
         },
-        description="Mapping de fk_nivel (tabla nivel) a hierarchy_level (1-9)"
+        description="FALLBACK: Mapping de fk_nivel a hierarchy_level (used when orden unavailable)"
     )
 
     hierarchy_to_name: Dict[int, str] = Field(
         default_factory=lambda: {
-            1: "DIRECCIÓN / SUPERUSUARIO",
+            1: "DIRECCIÓN",
             2: "GERENCIA NACIONAL",
             3: "DIVISIÓN",
             4: "REGIÓN",
@@ -237,7 +231,7 @@ class NivelGeograficoMapping(BaseModel):
         default=9,
         ge=1,
         le=9,
-        description="Hierarchy level por defecto cuando fk_nivel no está mapeado"
+        description="Hierarchy level por defecto cuando nivel no está mapeado"
     )
 
 

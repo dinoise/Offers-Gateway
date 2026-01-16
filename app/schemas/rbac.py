@@ -63,6 +63,7 @@ class NivelAsignado(BaseModel):
     nombre_entidad: str = Field(..., description="Entity name (e.g., SUPERVISIÓN 3)")
     fk_nivel: int = Field(..., description="Nivel ID")
     nivel_nombre: str = Field(..., description="Nivel name (e.g., SUPERVISIÓN)")
+    nivel_orden: Optional[int] = Field(None, description="Nivel orden (1-6 in prod, used for dynamic hierarchy)")
     hierarchy_level_geografico: int = Field(..., description="Hierarchy level from geographic assignment")
     id_parent: Optional[int] = Field(None, description="Parent entity ID")
     fk_regional: Optional[int] = Field(None, description="Regional ID from usuario_nivel")
@@ -75,8 +76,9 @@ class NivelAsignado(BaseModel):
             "example": {
                 "id_entidad": 46,
                 "nombre_entidad": "SUPERVISIÓN 3",
-                "fk_nivel": 11,
+                "fk_nivel": 2,
                 "nivel_nombre": "SUPERVISIÓN",
+                "nivel_orden": 2,
                 "hierarchy_level_geografico": 5,
                 "id_parent": 45,
                 "fk_regional": 5,
