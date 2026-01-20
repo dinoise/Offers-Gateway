@@ -45,17 +45,17 @@ class Rol(Base, StatusMixin):
 
     # One-to-Many: Users with this role
     usuarios: Mapped[list["Usuario"]] = relationship(
-        "Usuario", back_populates="rol", lazy="selectin"
+        "Usuario", back_populates="rol", lazy="noload"
     )
 
     # One-to-Many: Workflow permissions
     etapas_rol: Mapped[list["EtapasRol"]] = relationship(
-        "EtapasRol", back_populates="rol", lazy="selectin"
+        "EtapasRol", back_populates="rol", lazy="noload"
     )
 
     # One-to-Many: Valid motives for this role
     etapas_motivos: Mapped[list["EtapasMotivos"]] = relationship(
-        "EtapasMotivos", back_populates="rol", lazy="selectin"
+        "EtapasMotivos", back_populates="rol", lazy="noload"
     )
 
     def __repr__(self) -> str:
@@ -66,8 +66,8 @@ class Rol(Base, StatusMixin):
 # EtapasRolGenerico and EtapasRolVento relationships only in development
 if not _is_production:
     Rol.etapas_rol_generico = relationship(
-        "EtapasRolGenerico", back_populates="rol", lazy="selectin"
+        "EtapasRolGenerico", back_populates="rol", lazy="noload"
     )
     Rol.etapas_rol_vento = relationship(
-        "EtapasRolVento", back_populates="rol", lazy="selectin"
+        "EtapasRolVento", back_populates="rol", lazy="noload"
     )
