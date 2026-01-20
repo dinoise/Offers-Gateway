@@ -117,7 +117,6 @@ class Oferta(Base):
     fondeo: Mapped[int | None] = mapped_column(Integer)
     referencia_stp: Mapped[str | None] = mapped_column(String(100))
     numero_credito: Mapped[int | None] = mapped_column(Integer)
-    numero_credito_BORRAR: Mapped[int | None] = mapped_column(Integer)
 
     # ==================== DOCUMENTS (Legacy fields - now in persona_documentos) ====================
 
