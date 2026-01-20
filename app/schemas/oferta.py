@@ -127,51 +127,19 @@ class OfertaQueryParams(BaseModel):
 # Response Schemas (Output Validation)
 # ============================================================================
 
-class OfertaBase(BaseModel):
-    """Base Oferta schema with common fields."""
+class OfertaSummary(BaseModel):
+    """Summary view of Oferta (for list endpoints) - User-friendly format."""
 
     id_oferta: int = Field(
         ...,
         description="Unique identifier for the oferta",
         examples=[12345]
     )
+
     etapa: Optional[str] = Field(
         None,
         description="Current workflow stage",
         examples=["Captura"]
-    )
-    estatus: Optional[str] = Field(
-        None,
-        description="Current status",
-        examples=["Activo"]
-    )
-    fecha_hora: Optional[datetime] = Field(
-        None,
-        description="Creation date and time"
-    )
-
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_encoders={
-            datetime: lambda v: v.isoformat() if v else None,
-            Decimal: lambda v: float(v) if v else None,
-        }
-    )
-
-
-class OfertaSummary(OfertaBase):
-    """Summary view of Oferta (for list endpoints) - User-friendly format."""
-
-    # IDs (mantener para referencia pero con nombres más claros)
-    cliente_id: Optional[int] = Field(
-        None,
-        description="ID del cliente",
-        examples=[5678]
-    )
-    creado_por_id: Optional[int] = Field(
-        None,
-        description="ID del usuario que creó la oferta",
-        examples=[42]
     )
 
     # Nombres legibles
@@ -180,28 +148,7 @@ class OfertaSummary(OfertaBase):
         description="Nombre completo del cliente",
         examples=["Juan Pérez García"]
     )
-    creado_por: Optional[str] = Field(
-        None,
-        description="Nombre del usuario que creó la oferta",
-        examples=["María López"]
-    )
 
-    # Fechas en formato legible
-    fecha_creacion: Optional[datetime] = Field(
-        None,
-        description="Fecha y hora de creación de la oferta"
-    )
-    fecha_modificacion: Optional[datetime] = Field(
-        None,
-        description="Fecha y hora de última modificación"
-    )
-
-    # Información financiera
-    precio_moto: Optional[float] = Field(
-        None,
-        description="Precio de la motocicleta",
-        examples=[50000.00]
-    )
     monto_financiar: Optional[float] = Field(
         None,
         description="Monto a financiar",
@@ -214,15 +161,7 @@ class OfertaSummary(OfertaBase):
             "example": {
                 "id_oferta": 12345,
                 "etapa": "Captura",
-                "estatus": "Activo",
-                "fecha_hora": "2024-01-15T10:30:00",
-                "cliente_id": 5678,
                 "cliente_nombre": "Juan Pérez García",
-                "creado_por_id": 42,
-                "creado_por": "María López",
-                "fecha_creacion": "2024-01-15T10:30:00",
-                "fecha_modificacion": "2024-01-16T14:20:00",
-                "precio_moto": 50000.00,
                 "monto_financiar": 40000.00
             }
         }

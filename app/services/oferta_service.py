@@ -499,29 +499,10 @@ class OfertaService:
             ]
             cliente_nombre = " ".join(p for p in nombre_parts if p)
 
-        # Get creator name
-        creado_por = None
-        if oferta.usuario_creacion:
-            nombre_parts = [
-                oferta.usuario_creacion.primer_nombre,
-                oferta.usuario_creacion.segundo_nombre,
-                oferta.usuario_creacion.apellido_paterno,
-                oferta.usuario_creacion.apellido_materno
-            ]
-            creado_por = " ".join(p for p in nombre_parts if p)
-
         return OfertaSummary(
             id_oferta=oferta.id_oferta,
             etapa=oferta.etapa,
-            estatus=oferta.estatus,
-            fecha_hora=oferta.fecha_hora,
-            cliente_id=oferta.fk_persona,
             cliente_nombre=cliente_nombre,
-            creado_por_id=oferta.fk_usuario_creacion,
-            creado_por=creado_por,
-            fecha_creacion=oferta.fecha_hora,
-            fecha_modificacion=None,  # TODO: Get from bitacora if needed
-            precio_moto=float(oferta.precio_moto) if oferta.precio_moto else None,
             monto_financiar=float(oferta.monto_financiar) if oferta.monto_financiar else None
         )
 
