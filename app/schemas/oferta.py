@@ -373,6 +373,98 @@ class OfertaStatsResponse(ResponseBase):
 
 
 # ============================================================================
+# Reembolsos Pendientes Schemas
+# ============================================================================
+
+class ReembolsoPendienteItem(BaseModel):
+    """Detail of a single oferta pending reimbursement."""
+
+    id_oferta: int = Field(
+        ...,
+        description="Unique identifier for the oferta",
+        examples=[12345]
+    )
+    cliente_nombre: Optional[str] = Field(
+        None,
+        description="Nombre completo del cliente",
+        examples=["Juan Pérez García"]
+    )
+    monto_financiar: Optional[float] = Field(
+        None,
+        description="Monto a financiar",
+        examples=[40000.00]
+    )
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ReembolsoPendienteResponse(ResponseBase):
+    """Response schema for pending reimbursements summary."""
+
+    cantidad: int = Field(
+        ...,
+        description="Cantidad total de ofertas pendientes de reembolso",
+        ge=0,
+        examples=[25]
+    )
+    total_deuda: float = Field(
+        ...,
+        description="Suma total de montos a financiar de todas las ofertas pendientes de reembolso",
+        ge=0,
+        examples=[120000.00]
+    )
+    limit: int = Field(
+        ...,
+        description="Límite de resultados por página",
+        examples=[10]
+    )
+    offset: int = Field(
+        ...,
+        description="Offset de paginación",
+        examples=[0]
+    )
+    ofertas: list[ReembolsoPendienteItem] = Field(
+        ...,
+        description="Detalle de cada oferta pendiente de reembolso (paginado)"
+    )
+    filters_applied: RBACFiltersInfo = Field(
+        ...,
+        description="RBAC filters that were applied to the query"
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "status": "success",
+                "cantidad": 25,
+                "total_deuda": 800000.00,
+                "limit": 10,
+                "offset": 0,
+                "ofertas": [
+                    {
+                        "id_oferta": 123,
+                        "cliente_nombre": "Juan Pérez García",
+                        "monto_financiar": 40000.00
+                    },
+                    {
+                        "id_oferta": 456,
+                        "cliente_nombre": "María López Sánchez",
+                        "monto_financiar": 40000.00
+                    }
+                ],
+                "filters_applied": {
+                    "username": "juan.perez",
+                    "hierarchy_level": 8,
+                    "data_scope": "personal_clients",
+                    "geographic_scope": "single_branch",
+                    "filter_type": "personal"
+                }
+            }
+        }
+    )
+
+
+# ============================================================================
 # Convenience Response Types
 # ============================================================================
 

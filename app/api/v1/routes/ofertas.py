@@ -15,6 +15,7 @@ from app.schemas.oferta import (
     OfertaListResponse,
     OfertaDetailResponse,
     OfertaStatsResponse,
+    ReembolsoPendienteResponse,
 )
 from app.schemas.base import ErrorResponse
 from app.core.logging import get_logger
@@ -155,6 +156,52 @@ async def get_ofertas(
         limit=limit,
         offset=offset
     )
+
+
+@router.get(
+    "/ofertas/resumen/reembolsos-pendientes",
+    response_model=ReembolsoPendienteResponse,
+    summary="Get pending reimbursements summary with RLS filtering",
+    description="""
+        Retrieve ofertas in stage 'Pendiente de Reembolso' with individual
+        amounts and aggregated total debt.
+
+        Results are filtered based on the user's role and permissions (RBAC).
+
+        **Returns:**
+        - cantidad: Total number of ofertas pending reimbursement
+        - total_deuda: Sum of monto_financiar across ALL pending ofertas
+        - ofertas: Paginated list with detail of each pending oferta
+        - limit/offset: Pagination info
+
+        **Note:** cantidad and total_deuda always reflect ALL matching ofertas,
+        regardless of pagination. Only the ofertas list is paginated.
+    """,
+    responses={
+        200: {
+            "description": "Pending reimbursements summary",
+            "model": ReembolsoPendienteResponse,
+        }
+    }
+)
+async def get_reembolsos_pendientes(
+    limit: int = Query(10, ge=1, le=100, description="Maximum number of results"),
+    offset: int = Query(0, ge=0, description="Offset for pagination"),
+    service: OfertaService = Depends(get_oferta_service)
+) -> ReembolsoPendienteResponse:
+    """
+    Get ofertas pending reimbursement with totals.
+
+    Returns a validated ReembolsoPendienteResponse with:
+    - status: "success"
+    - cantidad: Total number of pending ofertas (all, not just this page)
+    - total_deuda: Aggregated debt amount (all, not just this page)
+    - ofertas: Paginated detail of each pending oferta
+    - filters_applied: RBAC context information
+
+    RLS is applied - only shows ofertas the user has access to.
+    """
+    return await service.get_reembolsos_pendientes(limit=limit, offset=offset)
 
 
 @router.get(

@@ -150,6 +150,38 @@ class OfertaRepository:
         """
         return stmt.where(Oferta.id_oferta == id_oferta)
 
+    def build_reembolsos_pendientes_total_query(self) -> Select:
+        """
+        Build query to get count and sum of monto_financiar
+        for ofertas in etapa 'PENDIENTE DE REEMBOLSO'.
+
+        Returns:
+            SELECT statement with COUNT and SUM aggregations
+        """
+        return (
+            select(
+                func.count(Oferta.id_oferta).label('cantidad'),
+                func.coalesce(func.sum(Oferta.monto_financiar), 0).label('total_deuda')
+            )
+            .where(Oferta.etapa == "PENDIENTE DE REEMBOLSO")
+            .where(Oferta.estatus == "1")
+        )
+
+    async def get_reembolsos_totals(self, stmt: Select) -> tuple:
+        """
+        Execute aggregation query for reembolsos pendientes.
+
+        Args:
+            stmt: SELECT statement with COUNT/SUM
+
+        Returns:
+            Tuple with (cantidad, total_deuda)
+        """
+        result = await self.db.execute(stmt)
+        row = result.one()
+        logger.debug(f"Reembolsos pendientes: cantidad={row.cantidad}, total={row.total_deuda}")
+        return row
+
     def build_stats_query(self) -> Select:
         """
         Build query for statistics grouped by etapa.

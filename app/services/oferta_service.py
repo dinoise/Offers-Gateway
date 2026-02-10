@@ -24,6 +24,8 @@ from app.schemas.oferta import (
     OfertaListResponse,
     OfertaDetailResponse,
     OfertaStatsResponse,
+    ReembolsoPendienteItem,
+    ReembolsoPendienteResponse,
 )
 from app.schemas.base import RBACFiltersInfo, ErrorResponse
 
@@ -220,6 +222,93 @@ class OfertaService:
             stats=stats_dict,
             total=total,
             filters_applied=rbac_info
+        )
+
+    async def get_reembolsos_pendientes(
+        self,
+        limit: int = 10,
+        offset: int = 0
+    ) -> ReembolsoPendienteResponse:
+        """
+        Get ofertas pending reimbursement with totals.
+
+        Returns paginated list of ofertas in etapa 'Pendiente de Reembolso'
+        with individual amounts and aggregated total debt.
+        Totals (cantidad, total_deuda) always reflect ALL matching ofertas,
+        regardless of pagination.
+
+        Args:
+            limit: Maximum number of ofertas to return
+            offset: Offset for pagination
+
+        Returns:
+            ReembolsoPendienteResponse with ofertas detail and total_deuda
+        """
+        logger.info(
+            f"Getting reembolsos pendientes: user={self.username}, "
+            f"level={self.hierarchy_level}, limit={limit}, offset={offset}"
+        )
+
+        # 1. Build paginated query for individual ofertas
+        stmt = self.repository.build_base_query()
+        stmt = self.repository.add_etapa_filter(stmt, "Pendiente de Reembolso")
+        stmt = self.repository.add_estatus_filter(stmt)  # Default estatus=1
+        stmt = await self.rbac.apply_to_ofertas_query(stmt)
+        stmt = stmt.offset(offset).limit(limit)
+
+        ofertas = await self.repository.get_all(stmt, limit=limit)
+
+        # 2. Build aggregation query (totals across ALL matching ofertas)
+        totals_stmt = self.repository.build_reembolsos_pendientes_total_query()
+        totals_stmt = await self.rbac.apply_to_ofertas_query(totals_stmt)
+
+        totals = await self.repository.get_reembolsos_totals(totals_stmt)
+
+        logger.info(
+            f"✅ Reembolsos pendientes for {self.username}: "
+            f"{totals.cantidad} ofertas, total_deuda={totals.total_deuda}"
+        )
+
+        # 3. Transform ofertas to response items
+        ofertas_data = [self._transform_reembolso_item(oferta) for oferta in ofertas]
+
+        # 4. Build RBAC info
+        rbac_info = RBACFiltersInfo(**self.rbac.get_filter_summary())
+
+        return ReembolsoPendienteResponse(
+            status="success",
+            cantidad=int(totals.cantidad),
+            total_deuda=float(totals.total_deuda),
+            limit=limit,
+            offset=offset,
+            ofertas=ofertas_data,
+            filters_applied=rbac_info
+        )
+
+    def _transform_reembolso_item(self, oferta: Oferta) -> ReembolsoPendienteItem:
+        """
+        Transform Oferta model to ReembolsoPendienteItem schema.
+
+        Args:
+            oferta: Oferta model instance
+
+        Returns:
+            ReembolsoPendienteItem with minimal fields for AI agent consumption
+        """
+        cliente_nombre = None
+        if oferta.persona:
+            nombre_parts = [
+                oferta.persona.primer_nombre,
+                oferta.persona.segundo_nombre,
+                oferta.persona.apellido_paterno,
+                oferta.persona.apellido_materno
+            ]
+            cliente_nombre = " ".join(p for p in nombre_parts if p)
+
+        return ReembolsoPendienteItem(
+            id_oferta=oferta.id_oferta,
+            cliente_nombre=cliente_nombre,
+            monto_financiar=float(oferta.monto_financiar) if oferta.monto_financiar else None,
         )
 
     # ==================== PRIVATE FILTER METHODS ====================
