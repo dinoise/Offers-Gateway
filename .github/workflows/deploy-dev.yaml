@@ -124,10 +124,10 @@ jobs:
       environment: "development"
       # Configuración FastAPI para desarrollo
       memory: "256Mi"
-      cpu: "0.5"
+      cpu: "1"
       min-instances: "0"        # Scale to zero en dev
       max-instances: "5"
-      timeout: "300"
+      timeout: "512"
       allow-unauthenticated: false
     secrets:
       project-id: ${{ secrets.PROJECT_ID }}
