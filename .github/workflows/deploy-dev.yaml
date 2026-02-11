@@ -123,11 +123,11 @@ jobs:
       image-tag: ${{ needs.build.outputs.built-image-tag }}
       environment: "development"
       # Configuración FastAPI para desarrollo
-      memory: "256Mi"
+      memory: "512Mi"
       cpu: "1"
       min-instances: "0"        # Scale to zero en dev
       max-instances: "5"
-      timeout: "512"
+      timeout: "300"
       allow-unauthenticated: false
     secrets:
       project-id: ${{ secrets.PROJECT_ID }}
