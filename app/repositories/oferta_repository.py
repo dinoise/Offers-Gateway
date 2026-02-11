@@ -105,6 +105,7 @@ class OfertaRepository:
         """
         return (
             select(Oferta)
+            .where(Oferta.estatus == "1")
             .options(
                 selectinload(Oferta.persona),
                 selectinload(Oferta.usuario_creacion).selectinload(Usuario.sucursal)
@@ -123,19 +124,6 @@ class OfertaRepository:
             Modified SELECT statement
         """
         return stmt.where(Oferta.etapa == etapa)
-
-    def add_estatus_filter(self, stmt: Select, estatus: str = "1") -> Select:
-        """
-        Add estatus filter to query.
-
-        Args:
-            stmt: Base SELECT statement
-            estatus: Estatus value to filter by
-
-        Returns:
-            Modified SELECT statement
-        """
-        return stmt.where(Oferta.estatus == estatus)
 
     def add_id_filter(self, stmt: Select, id_oferta: int) -> Select:
         """
@@ -228,5 +216,6 @@ class OfertaRepository:
         """
         return (
             select(Oferta.etapa, func.count(Oferta.id_oferta).label('count'))
+            .where(Oferta.estatus == "1")
             .group_by(Oferta.etapa)
         )

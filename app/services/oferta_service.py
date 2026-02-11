@@ -54,7 +54,6 @@ class OfertaService:
     async def get_ofertas(
         self,
         etapa: Optional[str] = None,
-        estatus: Optional[str] = None,
         sucursal_nombre: Optional[str] = None,
         cliente_nombre: Optional[str] = None,
         distribuidor_nombre: Optional[str] = None,
@@ -72,7 +71,6 @@ class OfertaService:
 
         Args:
             etapa: Filter by etapa (optional)
-            estatus: Filter by estatus (optional)
             sucursal_nombre: Search by sucursal name (requires level 1-4)
             cliente_nombre: Search by client name (all levels)
             distribuidor_nombre: Search by distribuidor name (requires level 1-4)
@@ -101,10 +99,6 @@ class OfertaService:
         # 2. Apply basic filters
         if etapa:
             stmt = self.repository.add_etapa_filter(stmt, etapa)
-        if estatus:
-            stmt = self.repository.add_estatus_filter(stmt, estatus)
-        else:
-            stmt = self.repository.add_estatus_filter(stmt)  # Default estatus=1
 
         # 3. Apply advanced filters (with permission validation)
         if sucursal_nombre:
@@ -249,10 +243,9 @@ class OfertaService:
             f"level={self.hierarchy_level}, limit={limit}, offset={offset}"
         )
 
-        # 1. Build paginated query for individual ofertas
+        # 1. Build paginated query for individual ofertas (base query already filters estatus=1)
         stmt = self.repository.build_base_query()
         stmt = self.repository.add_etapa_filter(stmt, "Pendiente de Reembolso")
-        stmt = self.repository.add_estatus_filter(stmt)  # Default estatus=1
         stmt = await self.rbac.apply_to_ofertas_query(stmt)
         stmt = stmt.offset(offset).limit(limit)
 

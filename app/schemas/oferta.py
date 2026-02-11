@@ -26,13 +26,6 @@ class OfertaQueryParams(BaseModel):
         max_length=50,
         examples=["Captura", "Autorización", "Entrega"]
     )
-    estatus: Optional[str] = Field(
-        None,
-        description="Filter by estatus (status)",
-        max_length=50,
-        examples=["Activo", "Cancelado"]
-    )
-
     # Búsquedas por entidades (para agente de IA)
     sucursal_nombre: Optional[str] = Field(
         None,
@@ -101,7 +94,6 @@ class OfertaQueryParams(BaseModel):
             "examples": [
                 {
                     "etapa": "Captura",
-                    "estatus": "Activo",
                     "limit": 50
                 },
                 {

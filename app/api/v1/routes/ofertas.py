@@ -57,7 +57,7 @@ def get_oferta_service(
         - Level 8-9 (Operaciones): Only own ofertas
 
         **Query Capabilities:**
-        - Basic filters: etapa, estatus
+        - Basic filters: etapa
         - Search by sucursal: sucursal_nombre (requires level 1-4)
         - Search by client: cliente_nombre (all levels)
         - Search by distribuidor: distribuidor_nombre (requires level 1-4)
@@ -89,7 +89,6 @@ def get_oferta_service(
 async def get_ofertas(
     # Filtros básicos
     etapa: str | None = Query(None, description="Filter by etapa (workflow stage)"),
-    estatus: str | None = Query(None, description="Filter by estatus (status)"),
 
     # Búsquedas por entidades (para agente de IA)
     sucursal_nombre: str | None = Query(
@@ -145,7 +144,6 @@ async def get_ofertas(
     """
     return await service.get_ofertas(
         etapa=etapa,
-        estatus=estatus,
         sucursal_nombre=sucursal_nombre,
         cliente_nombre=cliente_nombre,
         distribuidor_nombre=distribuidor_nombre,
