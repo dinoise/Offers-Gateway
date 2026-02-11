@@ -185,10 +185,10 @@ class RBACFilter:
         self.geographic_scope = rbac_context.get('geographic_scope')
         self.role_ids = rbac_context.get('role_ids', [])
 
-        # These will be populated from DB if needed
-        self.user_pk: Optional[int] = None
-        self.sucursal_id: Optional[int] = None
-        self.distribuidor_id: Optional[int] = None
+        # Use values from context if provided, otherwise will be loaded from DB
+        self.user_pk: Optional[int] = rbac_context.get('user_pk')
+        self.sucursal_id: Optional[int] = rbac_context.get('sucursal_id')
+        self.distribuidor_id: Optional[int] = rbac_context.get('distribuidor_id')
 
         logger.debug(
             f"RBACFilter initialized: username={self.username}, "

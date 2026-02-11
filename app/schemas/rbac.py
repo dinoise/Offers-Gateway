@@ -5,7 +5,7 @@ Pydantic models for RBAC context and validation responses.
 """
 
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional
+from typing import Optional, Dict
 
 from app.schemas.base import ResponseBase
 
@@ -122,6 +122,34 @@ class NivelAsignado(BaseModel):
     )
 
 
+class OfertasResumen(BaseModel):
+    """Summary of user's active ofertas for context."""
+    ofertas_por_etapa: Dict[str, int] = Field(
+        ...,
+        description="Count of active ofertas grouped by etapa",
+        examples=[{"SOLICITUD": 3, "ANALISIS": 2, "FIRMADO": 1}]
+    )
+    total_ofertas_activas: int = Field(
+        ...,
+        description="Total count of active ofertas",
+        ge=0,
+        examples=[6]
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "ofertas_por_etapa": {
+                    "SOLICITUD": 3,
+                    "ANALISIS": 2,
+                    "FIRMADO": 1
+                },
+                "total_ofertas_activas": 6
+            }
+        }
+    )
+
+
 class RBACContext(BaseModel):
     """
     Complete RBAC context for a user.
@@ -153,6 +181,12 @@ class RBACContext(BaseModel):
     # Status
     estatus: Optional[str] = Field(None, description="User status")
 
+    # Ofertas summary
+    ofertas_resumen: Optional[OfertasResumen] = Field(
+        None,
+        description="Summary of user's active ofertas (count by etapa, totals)"
+    )
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -176,7 +210,16 @@ class RBACContext(BaseModel):
                     "hierarchy_level_geografico": 5,
                     "id_parent": 45
                 },
-                "estatus": "1"
+                "estatus": "1",
+                "ofertas_resumen": {
+                    "ofertas_por_etapa": {
+                        "SOLICITUD": 3,
+                        "ANALISIS": 2,
+                        "FIRMADO": 1
+                    },
+                    "total_ofertas_activas": 6,
+                    "monto_total_financiado": 240000.00
+                }
             }
         }
     )

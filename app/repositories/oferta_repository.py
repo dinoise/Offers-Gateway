@@ -150,6 +150,43 @@ class OfertaRepository:
         """
         return stmt.where(Oferta.id_oferta == id_oferta)
 
+    def build_user_ofertas_stats_query(self, user_pk: int) -> Select:
+        """
+        Build query to count active ofertas grouped by etapa for a specific user.
+
+        Args:
+            user_pk: Primary key of the user
+
+        Returns:
+            SELECT statement with etapa and count, grouped by etapa
+        """
+        return (
+            select(Oferta.etapa, func.count(Oferta.id_oferta).label('count'))
+            .where(Oferta.fk_usuario_creacion == user_pk)
+            .where(Oferta.estatus == "1")
+            .group_by(Oferta.etapa)
+        )
+
+    def build_user_ofertas_totals_query(self, user_pk: int) -> Select:
+        """
+        Build query to get count and sum of monto_financiar
+        for all active ofertas of a specific user.
+
+        Args:
+            user_pk: Primary key of the user
+
+        Returns:
+            SELECT statement with COUNT and SUM aggregations
+        """
+        return (
+            select(
+                func.count(Oferta.id_oferta).label('total'),
+                func.coalesce(func.sum(Oferta.monto_financiar), 0).label('monto_total')
+            )
+            .where(Oferta.fk_usuario_creacion == user_pk)
+            .where(Oferta.estatus == "1")
+        )
+    
     def build_reembolsos_pendientes_total_query(self) -> Select:
         """
         Build query to get count and sum of monto_financiar
