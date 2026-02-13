@@ -13,14 +13,13 @@ Usage:
 """
 
 import os
-from functools import lru_cache
-from typing import Optional
 from datetime import datetime
+from functools import lru_cache
 
-from google.cloud import secretmanager
 from google.api_core import exceptions as gcp_exceptions
-from app.core.config import settings
+from google.cloud import secretmanager
 
+from app.core.config import settings
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -188,7 +187,7 @@ class SecretManager:
             logger.error(f"❌ Unexpected error retrieving secret '{secret_name}': {e}")
             raise ValueError(f"Failed to retrieve secret '{secret_name}': {e}")
 
-    def _get_from_cache(self, secret_name: str) -> Optional[str]:
+    def _get_from_cache(self, secret_name: str) -> str | None:
         """Get secret from cache if not expired."""
         if secret_name not in self._cache:
             return None
@@ -292,7 +291,7 @@ class SecretManager:
 
 # ==================== Singleton Instance ====================
 
-@lru_cache()
+@lru_cache
 def get_secrets() -> SecretManager:
     """
     Get singleton SecretManager instance.

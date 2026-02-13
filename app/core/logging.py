@@ -13,8 +13,8 @@ Usage:
     logger.debug("Debug information")
     logger.error("An error occurred")
 """
-import sys
 import logging
+import sys
 import warnings
 
 from app.core.config import settings

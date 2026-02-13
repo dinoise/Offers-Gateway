@@ -9,8 +9,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.schemas.rbac import AccessValidationResponse, RBACContextResponse
 from app.services.rbac_service import RBACService
-from app.schemas.rbac import RBACContextResponse, AccessValidationResponse
 
 router = APIRouter(prefix="/rbac", tags=["RBAC"])
 

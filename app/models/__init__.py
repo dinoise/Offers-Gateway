@@ -18,53 +18,56 @@ Model Organization:
 """
 
 # Base
+# Regional/Divisional only exist in production database
+from app.core.config import settings
 from app.models.base import Base, StatusMixin, TimestampMixin, UserTrackingMixin
-
-# Core Entities
-from app.models.rol import Rol
-from app.models.persona import Persona
-from app.models.usuario import Usuario
-from app.models.oferta import Oferta
-
-# Reference Catalogs
-from app.models.catalogos import Etapas, Motivos, EstatusEtapa
-
-# Workflow Control
-from app.models.etapas_control import EtapasRol, EtapasMotivos
-# EtapasRolGenerico and EtapasRolVento only exist in development database
-from app.models.etapas_control import EtapasRolGenerico, EtapasRolVento  # May be None in production
 
 # Audit Trails
 from app.models.bitacoras import (
-    OfertaBitacora,
-    BitacoraUsuarioEtapa,
     BitacoraEstatusEtapa,
+    BitacoraUsuarioEtapa,
+    OfertaBitacora,
     PersonaBitacora,
+)
+
+# Reference Catalogs
+from app.models.catalogos import EstatusEtapa, Etapas, Motivos
+
+# Complementary
+from app.models.complementarios import (
+    Distribuidor,
+    PersonaAdicionales,
+    PersonaBuro,
+    PersonaCirculo,
+    PersonaQuash,
+    Sucursal,
 )
 
 # Documents
 from app.models.documentos import OfertaDocumentos, PersonaDocumentos
 
-# Complementary
-from app.models.complementarios import (
-    Sucursal,
-    Distribuidor,
-    PersonaAdicionales,
-    PersonaBuro,
-    PersonaQuash,
-    PersonaCirculo,
+# Workflow Control
+# EtapasRolGenerico and EtapasRolVento only exist in development database
+from app.models.etapas_control import (  # May be None in production
+    EtapasMotivos,
+    EtapasRol,
+    EtapasRolGenerico,
+    EtapasRolVento,
 )
 
 # Geographic Hierarchy
-from app.models.nivel import Nivel, Entidad, UsuarioNivel
+from app.models.nivel import Entidad, Nivel, UsuarioNivel
+from app.models.oferta import Oferta
+from app.models.persona import Persona
 
-# Regional/Divisional only exist in production database
-from app.core.config import settings
+# Core Entities
+from app.models.rol import Rol
+from app.models.usuario import Usuario
 
 _is_production = settings.environment.lower() in ("production", "prod")
 
 if _is_production:
-    from app.models.geograficos import Regional, Divisional
+    from app.models.geograficos import Divisional, Regional
 else:
     Regional = None  # type: ignore
     Divisional = None  # type: ignore

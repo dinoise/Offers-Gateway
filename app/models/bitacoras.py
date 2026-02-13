@@ -8,22 +8,20 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    Integer,
     BigInteger,
-    String,
     DateTime,
     ForeignKey,
-    Text,
+    Integer,
+    String,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin, UserTrackingMixin
+from app.models.base import Base
 
 if TYPE_CHECKING:
     from app.models.oferta import Oferta
     from app.models.persona import Persona
     from app.models.usuario import Usuario
-    from app.models.catalogos import Etapas
 
 
 class OfertaBitacora(Base):

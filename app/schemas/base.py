@@ -4,8 +4,9 @@ Base Pydantic schemas for common response patterns.
 These base schemas provide consistent response structures across all endpoints.
 """
 
-from typing import Generic, TypeVar, Any, Dict, List
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Generic, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ResponseBase(BaseModel):
@@ -71,7 +72,7 @@ class PaginatedResponse(ResponseBase, Generic[T]):
         ge=0,
         examples=[10]
     )
-    data: List[T] = Field(
+    data: list[T] = Field(
         ...,
         description="List of data items"
     )

@@ -4,15 +4,15 @@ MaxiKash APIFication - Main Application
 FastAPI application entry point.
 """
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator, Optional
 from datetime import datetime
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core import settings, setup_logging, get_logger, init_db, close_db
 from app.api.v1.router import api_router
+from app.core import close_db, get_logger, init_db, settings, setup_logging
 
 # Initialize logging BEFORE creating the app
 setup_logging()
@@ -39,7 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info(f"🔍 Debug Mode: {settings.debug}")
     logger.info(f"📊 Log Level: {settings.effective_log_level}")
     logger.info(f"🌐 API Prefix: {settings.api_v1_prefix}")
-    logger.info(f"📚 Docs available at: /docs")
+    logger.info("📚 Docs available at: /docs")
     logger.info("=" * 60)
 
     # Initialize database

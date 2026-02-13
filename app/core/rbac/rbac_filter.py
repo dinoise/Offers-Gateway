@@ -5,20 +5,18 @@ Applies dynamic SQL filters based on user's role hierarchy without modifying the
 Includes dynamic role lookup from database when not provided in context.
 """
 
-import json
 import base64
-from datetime import datetime, timedelta
-from typing import Dict, Any, Optional, List
-from fastapi import Header, HTTPException, status, Depends
-from sqlalchemy import select, Select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql import and_, or_
+import json
+from typing import Any
 
-from app.core.config import settings
+from fastapi import Depends, Header, HTTPException, status
+from sqlalchemy import Select, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.database import get_db
 from app.core.logging import get_logger
 from app.core.rbac_config import RBACConfig, get_rbac_config
-from app.models import Oferta, Usuario, Sucursal, Distribuidor
+from app.models import Oferta, Sucursal, Usuario
 
 logger = get_logger(__name__)
 
@@ -26,7 +24,7 @@ logger = get_logger(__name__)
 async def extract_rbac_filters(
     x_rbac_filters: str | None = Header(None, alias="X-RBAC-Filters"),
     db: AsyncSession = Depends(get_db)
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Extract, decode, and VALIDATE RBAC filters against database.
 
@@ -165,9 +163,9 @@ class RBACFilter:
 
     def __init__(
         self,
-        rbac_context: Dict[str, Any],
-        db: Optional[AsyncSession] = None,
-        rbac_config: Optional[RBACConfig] = None
+        rbac_context: dict[str, Any],
+        db: AsyncSession | None = None,
+        rbac_config: RBACConfig | None = None
     ):
         """
         Initialize RBAC filter.
@@ -186,9 +184,9 @@ class RBACFilter:
         self.role_ids = rbac_context.get('role_ids', [])
 
         # Use values from context if provided, otherwise will be loaded from DB
-        self.user_pk: Optional[int] = rbac_context.get('user_pk')
-        self.sucursal_id: Optional[int] = rbac_context.get('sucursal_id')
-        self.distribuidor_id: Optional[int] = rbac_context.get('distribuidor_id')
+        self.user_pk: int | None = rbac_context.get('user_pk')
+        self.sucursal_id: int | None = rbac_context.get('sucursal_id')
+        self.distribuidor_id: int | None = rbac_context.get('distribuidor_id')
 
         logger.debug(
             f"RBACFilter initialized: username={self.username}, "
@@ -390,7 +388,7 @@ class RBACFilter:
         logger.info(f"✅ Personal filter applied for username={self.username}")
         return stmt
 
-    def get_filter_summary(self) -> Dict[str, Any]:
+    def get_filter_summary(self) -> dict[str, Any]:
         """
         Get summary of applied filters for logging/auditing.
 

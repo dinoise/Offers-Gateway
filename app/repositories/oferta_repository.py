@@ -4,17 +4,15 @@ Oferta Repository - Data Access Layer.
 Handles all database queries for Oferta entities.
 """
 
-from typing import List, Optional
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-from sqlalchemy.sql import Select
-from sqlalchemy.orm import selectinload
 
-from app.models import Oferta
-from app.models.persona import Persona
-from app.models.usuario import Usuario
-from app.models.complementarios import Sucursal
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import Select
+
 from app.core.logging import get_logger
+from app.models import Oferta
+from app.models.usuario import Usuario
 
 logger = get_logger(__name__)
 
@@ -35,7 +33,7 @@ class OfertaRepository:
         self,
         stmt: Select,
         limit: int = 50
-    ) -> List[Oferta]:
+    ) -> list[Oferta]:
         """
         Get all ofertas matching the query.
 
@@ -56,7 +54,7 @@ class OfertaRepository:
     async def get_by_id(
         self,
         stmt: Select
-    ) -> Optional[Oferta]:
+    ) -> Oferta | None:
         """
         Get a single oferta by ID.
 
@@ -75,7 +73,7 @@ class OfertaRepository:
     async def get_stats_by_etapa(
         self,
         stmt: Select
-    ) -> List[tuple]:
+    ) -> list[tuple]:
         """
         Get statistics grouped by etapa.
 
@@ -174,7 +172,7 @@ class OfertaRepository:
             .where(Oferta.fk_usuario_creacion == user_pk)
             .where(Oferta.estatus == "1")
         )
-    
+
     def build_reembolsos_pendientes_total_query(self) -> Select:
         """
         Build query to get count and sum of monto_financiar

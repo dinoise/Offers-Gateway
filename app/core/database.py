@@ -11,21 +11,21 @@ Usage:
         return result.scalars().all()
 """
 
-from typing import AsyncGenerator
-
 import os
+from collections.abc import AsyncGenerator
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
-    create_async_engine,
     AsyncSession,
     async_sessionmaker,
+    create_async_engine,
 )
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.pool import AsyncAdaptedQueuePool, NullPool
 
 from app.core.config import settings
-from app.core.secrets import get_secrets
 from app.core.logging import get_logger
+from app.core.secrets import get_secrets
 
 logger = get_logger(__name__)
 

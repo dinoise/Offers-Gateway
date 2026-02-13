@@ -5,7 +5,6 @@ Replaces agent_config.json with type-safe Pydantic Settings.
 Can be overridden via environment variables or .env file.
 """
 
-from typing import Dict, List, Literal
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -35,42 +34,42 @@ class HierarchyLevel(BaseModel):
     access_level: str = Field(description="Access level type")
     data_scope: str = Field(description="Data scope for this level")
     authority_level: int = Field(ge=1, le=9, description="Authority level")
-    roles: List[int] = Field(default_factory=list, description="Role IDs in this level")
+    roles: list[int] = Field(default_factory=list, description="Role IDs in this level")
 
 
 class AICapabilities(BaseModel):
     """AI capabilities for a hierarchy level range."""
     type: str = Field(description="Agent type")
-    capabilities: List[str] = Field(default_factory=list, description="Allowed capabilities")
-    data_access: List[str] = Field(default_factory=list, description="Data access permissions")
-    restrictions: List[str] = Field(default_factory=list, description="Access restrictions")
+    capabilities: list[str] = Field(default_factory=list, description="Allowed capabilities")
+    data_access: list[str] = Field(default_factory=list, description="Data access permissions")
+    restrictions: list[str] = Field(default_factory=list, description="Access restrictions")
 
 
 class GeographicScope(BaseModel):
     """Geographic scope filtering by hierarchy levels."""
-    national: List[int] = Field(default_factory=lambda: [1, 2])
-    divisional: List[int] = Field(default_factory=lambda: [3])
-    regional: List[int] = Field(default_factory=lambda: [4])
-    multi_branch: List[int] = Field(default_factory=lambda: [5, 6])
-    single_branch: List[int] = Field(default_factory=lambda: [7, 8, 9])
+    national: list[int] = Field(default_factory=lambda: [1, 2])
+    divisional: list[int] = Field(default_factory=lambda: [3])
+    regional: list[int] = Field(default_factory=lambda: [4])
+    multi_branch: list[int] = Field(default_factory=lambda: [5, 6])
+    single_branch: list[int] = Field(default_factory=lambda: [7, 8, 9])
 
 
 class InformationSensitivity(BaseModel):
     """Information sensitivity access by hierarchy levels."""
-    strategic_financial: List[int] = Field(default_factory=lambda: [1, 2])
-    operational_financial: List[int] = Field(default_factory=lambda: [1, 2, 3])
-    performance_metrics: List[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6])
-    client_data: List[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8])
-    personal_data: List[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8, 9])
+    strategic_financial: list[int] = Field(default_factory=lambda: [1, 2])
+    operational_financial: list[int] = Field(default_factory=lambda: [1, 2, 3])
+    performance_metrics: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6])
+    client_data: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8])
+    personal_data: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8, 9])
 
 
 class FunctionalAreas(BaseModel):
     """Functional area access by role IDs."""
-    risk_management: List[int] = Field(default_factory=lambda: [1, 2, 47, 46, 49])
-    commercial: List[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 12, 13, 28, 30])
-    operations: List[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6, 8, 48])
-    client_service: List[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 11, 43])
-    analytics: List[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 22, 25, 26, 27, 52])
+    risk_management: list[int] = Field(default_factory=lambda: [1, 2, 47, 46, 49])
+    commercial: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 12, 13, 28, 30])
+    operations: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 6, 8, 48])
+    client_service: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 11, 43])
+    analytics: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5, 22, 25, 26, 27, 52])
 
 
 class DataFilteringRules(BaseModel):
@@ -82,8 +81,8 @@ class DataFilteringRules(BaseModel):
 
 class QueryRestrictions(BaseModel):
     """Query restrictions for a level range."""
-    allowed_queries: List[str] = Field(default_factory=list)
-    forbidden_queries: List[str] = Field(default_factory=list)
+    allowed_queries: list[str] = Field(default_factory=list)
+    forbidden_queries: list[str] = Field(default_factory=list)
 
 
 class EscalationRule(BaseModel):
@@ -96,7 +95,7 @@ class EscalationRule(BaseModel):
 
 class DataScopeMapping(BaseModel):
     """Mapping from hierarchy level to data scope."""
-    level_to_scope: Dict[int, str] = Field(
+    level_to_scope: dict[int, str] = Field(
         default_factory=lambda: {
             1: "national",           # Alta Dirección
             2: "national_by_area",   # Gerencia Nacional
@@ -118,23 +117,23 @@ class DataScopeMapping(BaseModel):
 
 class GeographicScopeMapping(BaseModel):
     """Mapping from hierarchy levels to geographic scopes."""
-    national: List[int] = Field(
+    national: list[int] = Field(
         default_factory=lambda: [1, 2],
         description="Levels with national scope"
     )
-    divisional: List[int] = Field(
+    divisional: list[int] = Field(
         default_factory=lambda: [3],
         description="Levels with divisional scope"
     )
-    regional: List[int] = Field(
+    regional: list[int] = Field(
         default_factory=lambda: [4],
         description="Levels with regional scope"
     )
-    multi_branch: List[int] = Field(
+    multi_branch: list[int] = Field(
         default_factory=lambda: [5, 6],
         description="Levels with multi-branch scope"
     )
-    single_branch: List[int] = Field(
+    single_branch: list[int] = Field(
         default_factory=lambda: [7, 8, 9],
         description="Levels with single-branch scope"
     )
@@ -155,32 +154,32 @@ class GeographicScopeMapping(BaseModel):
 
 class ResourceAccessMatrix(BaseModel):
     """Access control matrix for different resource types."""
-    ofertas: List[int] = Field(
+    ofertas: list[int] = Field(
         default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8],
         description="Levels allowed to access ofertas"
     )
-    personas: List[int] = Field(
+    personas: list[int] = Field(
         default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8],
         description="Levels allowed to access personas"
     )
-    financial_data: List[int] = Field(
+    financial_data: list[int] = Field(
         default_factory=lambda: [1, 2, 3],
         description="Levels allowed to access financial data"
     )
-    sensitive_metrics: List[int] = Field(
+    sensitive_metrics: list[int] = Field(
         default_factory=lambda: [1, 2, 3, 4, 5],
         description="Levels allowed to access sensitive metrics"
     )
-    analytical_tools: List[int] = Field(
+    analytical_tools: list[int] = Field(
         default_factory=lambda: [1, 2, 3, 4, 5, 6, 7],
         description="Levels allowed to access analytical tools"
     )
-    default_access: List[int] = Field(
+    default_access: list[int] = Field(
         default_factory=lambda: [1, 2, 3, 4, 5, 6, 7, 8, 9],
         description="Default access levels for unspecified resources"
     )
 
-    def get_allowed_levels(self, resource_type: str) -> List[int]:
+    def get_allowed_levels(self, resource_type: str) -> list[int]:
         """Get allowed hierarchy levels for a resource type."""
         return getattr(self, resource_type, self.default_access)
 
@@ -204,7 +203,7 @@ class NivelGeograficoMapping(BaseModel):
 
     # FALLBACK mapping for dev environment (when nivel.orden is not reliable)
     # In production, nivel.orden is used dynamically instead
-    nivel_to_hierarchy: Dict[int, int] = Field(
+    nivel_to_hierarchy: dict[int, int] = Field(
         default_factory=lambda: {
             # Development environment mappings (fk_nivel → hierarchy_level)
             # These are only used when nivel.orden is None or unreliable
@@ -218,7 +217,7 @@ class NivelGeograficoMapping(BaseModel):
         description="FALLBACK: Mapping de fk_nivel a hierarchy_level (used when orden unavailable)"
     )
 
-    hierarchy_to_name: Dict[int, str] = Field(
+    hierarchy_to_name: dict[int, str] = Field(
         default_factory=lambda: {
             1: "DIRECCIÓN",
             2: "GERENCIA NACIONAL",
@@ -288,7 +287,7 @@ class RBACSettings(BaseSettings):
     #   8 = Operaciones Front-End (PROMOTOR, ASESORIA, ATC)
     #   9 = Soporte/Vista (TESORERIA, Solo Vista)
 
-    role_details: Dict[str, RoleDetail] = Field(
+    role_details: dict[str, RoleDetail] = Field(
         default_factory=lambda: {
             # === Level 1: Alta Dirección ===
             "10": RoleDetail(level=1),   # Administrador
@@ -359,7 +358,7 @@ class RBACSettings(BaseSettings):
 
     # ==================== Hierarchy Levels ====================
 
-    hierarchy_levels: Dict[str, HierarchyLevel] = Field(
+    hierarchy_levels: dict[str, HierarchyLevel] = Field(
         default_factory=lambda: {
             "1": HierarchyLevel(
                 name="Alta Dirección",
@@ -430,7 +429,7 @@ class RBACSettings(BaseSettings):
 
     # ==================== AI Capabilities ====================
 
-    ai_capabilities_by_level: Dict[str, AICapabilities] = Field(
+    ai_capabilities_by_level: dict[str, AICapabilities] = Field(
         default_factory=lambda: {
             "1-2": AICapabilities(
                 type="strategic_agent",
@@ -541,7 +540,7 @@ class RBACSettings(BaseSettings):
 
     # ==================== Query Restrictions ====================
 
-    query_restrictions: Dict[str, QueryRestrictions] = Field(
+    query_restrictions: dict[str, QueryRestrictions] = Field(
         default_factory=lambda: {
             "level_1_2": QueryRestrictions(
                 allowed_queries=["all"],
@@ -591,7 +590,7 @@ class RBACSettings(BaseSettings):
 
     # ==================== Escalation Matrix ====================
 
-    escalation_matrix: Dict[str, EscalationRule] = Field(
+    escalation_matrix: dict[str, EscalationRule] = Field(
         default_factory=lambda: {
             "data_request_denied": EscalationRule()
         },

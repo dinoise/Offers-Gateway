@@ -5,26 +5,26 @@ Handles business logic for RBAC operations including user context retrieval
 and access validation.
 """
 
-from typing import Optional
-from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import HTTPException
 
-from app.repositories.rbac_repository import RBACRepository
-from app.repositories.oferta_repository import OfertaRepository
-from app.core.rbac.rbac_filter import RBACFilter
-from app.core.logging import get_logger
-from app.core.rbac_config import RBACConfig, get_rbac_config
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
+from app.core.logging import get_logger
+from app.core.rbac.rbac_filter import RBACFilter
+from app.core.rbac_config import RBACConfig, get_rbac_config
+from app.repositories.oferta_repository import OfertaRepository
+from app.repositories.rbac_repository import RBACRepository
 from app.schemas.rbac import (
-    RBACContext,
-    RBACContextResponse,
     AccessValidation,
     AccessValidationResponse,
-    NivelAsignado,
-    RegionalInfo,
     DivisionalInfo,
+    NivelAsignado,
+    OfertasResumen,
+    RBACContext,
+    RBACContextResponse,
+    RegionalInfo,
     RolInfo,
-    OfertasResumen
 )
 
 logger = get_logger(__name__)
@@ -39,7 +39,7 @@ class RBACService:
     def __init__(
         self,
         db: AsyncSession,
-        rbac_config: Optional[RBACConfig] = None
+        rbac_config: RBACConfig | None = None
     ):
         """
         Initialize service with database session and configuration.

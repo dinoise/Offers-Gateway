@@ -4,30 +4,30 @@ Oferta Service - Business Logic Layer.
 Handles business logic for Oferta operations including RBAC enforcement.
 """
 
-from typing import List, Optional
 from datetime import datetime
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, or_
-from sqlalchemy.sql import Select
-from fastapi import HTTPException
 
-from app.repositories import OfertaRepository
-from app.core.rbac import RBACFilter
+from fastapi import HTTPException
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
+
 from app.core.logging import get_logger
+from app.core.rbac import RBACFilter
 from app.models import Oferta
-from app.models.usuario import Usuario
-from app.models.complementarios import Sucursal, Distribuidor
+from app.models.complementarios import Distribuidor, Sucursal
 from app.models.persona import Persona
+from app.models.usuario import Usuario
+from app.repositories import OfertaRepository
+from app.schemas.base import ErrorResponse, RBACFiltersInfo
 from app.schemas.oferta import (
-    OfertaSummary,
     OfertaDetail,
-    OfertaListResponse,
     OfertaDetailResponse,
+    OfertaListResponse,
     OfertaStatsResponse,
+    OfertaSummary,
     ReembolsoPendienteItem,
     ReembolsoPendienteResponse,
 )
-from app.schemas.base import RBACFiltersInfo, ErrorResponse
 
 logger = get_logger(__name__)
 
@@ -53,14 +53,14 @@ class OfertaService:
 
     async def get_ofertas(
         self,
-        etapa: Optional[str] = None,
-        sucursal_nombre: Optional[str] = None,
-        cliente_nombre: Optional[str] = None,
-        distribuidor_nombre: Optional[str] = None,
-        fecha_desde: Optional[str] = None,
-        fecha_hasta: Optional[str] = None,
-        monto_min: Optional[float] = None,
-        monto_max: Optional[float] = None,
+        etapa: str | None = None,
+        sucursal_nombre: str | None = None,
+        cliente_nombre: str | None = None,
+        distribuidor_nombre: str | None = None,
+        fecha_desde: str | None = None,
+        fecha_hasta: str | None = None,
+        monto_min: float | None = None,
+        monto_max: float | None = None,
         limit: int = 50,
         offset: int = 0
     ) -> OfertaListResponse:
@@ -487,8 +487,8 @@ class OfertaService:
     def _apply_date_filter(
         self,
         stmt: Select,
-        fecha_desde: Optional[str],
-        fecha_hasta: Optional[str]
+        fecha_desde: str | None,
+        fecha_hasta: str | None
     ) -> Select:
         """
         Apply date range filter using fecha_apertura.
@@ -528,8 +528,8 @@ class OfertaService:
     def _apply_amount_filter(
         self,
         stmt: Select,
-        monto_min: Optional[float],
-        monto_max: Optional[float]
+        monto_min: float | None,
+        monto_max: float | None
     ) -> Select:
         """
         Apply amount range filter.

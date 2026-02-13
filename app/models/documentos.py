@@ -4,21 +4,20 @@ Document models.
 Models for managing documents associated with offers and persons.
 """
 
-from datetime import datetime, date
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    Integer,
     BigInteger,
-    String,
     Date,
     DateTime,
     ForeignKey,
-    Text,
+    Integer,
+    String,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin, UserTrackingMixin
+from app.models.base import Base
 
 if TYPE_CHECKING:
     from app.models.oferta import Oferta

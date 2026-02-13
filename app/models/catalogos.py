@@ -7,18 +7,20 @@ Etapas, Motivos, and EstatusEtapa catalogs for workflow management.
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, String, DateTime
+from sqlalchemy import DateTime, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, StatusMixin
 from app.core.config import settings
+from app.models.base import Base, StatusMixin
 
 # EtapasRolGenerico, EtapasRolVento and mascara column only exist in development database
 _is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
-    from app.models.etapas_control import EtapasRol, EtapasRolGenerico, EtapasRolVento
-    from app.models.etapas_control import EtapasMotivos
+    from app.models.etapas_control import (
+        EtapasMotivos,
+        EtapasRol,
+    )
 
 
 class Etapas(Base, StatusMixin):

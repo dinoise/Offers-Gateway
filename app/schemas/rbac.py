@@ -4,8 +4,8 @@ RBAC Schemas.
 Pydantic models for RBAC context and validation responses.
 """
 
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, Dict
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.base import ResponseBase
 
@@ -13,9 +13,9 @@ from app.schemas.base import ResponseBase
 class RolInfo(BaseModel):
     """Role information from database (dynamic)."""
     pk_rol: int = Field(..., description="Role primary key")
-    rol_nombre: Optional[str] = Field(None, description="Role name from DB")
-    rol_descripcion: Optional[str] = Field(None, description="Role description from DB")
-    estatus: Optional[int] = Field(None, description="Role status (0=inactive, 1=active)")
+    rol_nombre: str | None = Field(None, description="Role name from DB")
+    rol_descripcion: str | None = Field(None, description="Role description from DB")
+    estatus: int | None = Field(None, description="Role status (0=inactive, 1=active)")
     hierarchy_level: int = Field(..., ge=1, le=9, description="Hierarchy level (1=highest, 9=lowest)")
 
     model_config = ConfigDict(
@@ -34,9 +34,9 @@ class RolInfo(BaseModel):
 class DivisionalInfo(BaseModel):
     """Divisional organization unit information."""
     id_divisional: int = Field(..., description="Divisional primary key")
-    nombre: Optional[str] = Field(None, description="Divisional name")
-    clave: Optional[str] = Field(None, description="Divisional code")
-    estatus: Optional[int] = Field(None, description="Divisional status")
+    nombre: str | None = Field(None, description="Divisional name")
+    clave: str | None = Field(None, description="Divisional code")
+    estatus: int | None = Field(None, description="Divisional status")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -53,11 +53,11 @@ class DivisionalInfo(BaseModel):
 class RegionalInfo(BaseModel):
     """Regional organization unit information."""
     id_regional: int = Field(..., description="Regional primary key")
-    nombre: Optional[str] = Field(None, description="Regional name")
-    clave: Optional[str] = Field(None, description="Regional code")
-    estatus: Optional[int] = Field(None, description="Regional status")
-    fk_divisional: Optional[int] = Field(None, description="Parent divisional ID")
-    divisional: Optional[DivisionalInfo] = Field(None, description="Parent divisional info")
+    nombre: str | None = Field(None, description="Regional name")
+    clave: str | None = Field(None, description="Regional code")
+    estatus: int | None = Field(None, description="Regional status")
+    fk_divisional: int | None = Field(None, description="Parent divisional ID")
+    divisional: DivisionalInfo | None = Field(None, description="Parent divisional info")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -84,13 +84,13 @@ class NivelAsignado(BaseModel):
     nombre_entidad: str = Field(..., description="Entity name (e.g., SUPERVISIÓN 3)")
     fk_nivel: int = Field(..., description="Nivel ID")
     nivel_nombre: str = Field(..., description="Nivel name (e.g., SUPERVISIÓN)")
-    nivel_orden: Optional[int] = Field(None, description="Nivel orden (1-6 in prod, used for dynamic hierarchy)")
+    nivel_orden: int | None = Field(None, description="Nivel orden (1-6 in prod, used for dynamic hierarchy)")
     hierarchy_level_geografico: int = Field(..., description="Hierarchy level from geographic assignment")
-    id_parent: Optional[int] = Field(None, description="Parent entity ID")
-    fk_regional: Optional[int] = Field(None, description="Regional ID from usuario_nivel")
-    fk_divisional: Optional[int] = Field(None, description="Divisional ID from usuario_nivel")
-    regional: Optional[RegionalInfo] = Field(None, description="Regional information")
-    divisional: Optional[DivisionalInfo] = Field(None, description="Divisional information")
+    id_parent: int | None = Field(None, description="Parent entity ID")
+    fk_regional: int | None = Field(None, description="Regional ID from usuario_nivel")
+    fk_divisional: int | None = Field(None, description="Divisional ID from usuario_nivel")
+    regional: RegionalInfo | None = Field(None, description="Regional information")
+    divisional: DivisionalInfo | None = Field(None, description="Divisional information")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -124,7 +124,7 @@ class NivelAsignado(BaseModel):
 
 class OfertasResumen(BaseModel):
     """Summary of user's active ofertas for context."""
-    ofertas_por_etapa: Dict[str, int] = Field(
+    ofertas_por_etapa: dict[str, int] = Field(
         ...,
         description="Count of active ofertas grouped by etapa",
         examples=[{"SOLICITUD": 3, "ANALISIS": 2, "FIRMADO": 1}]
@@ -159,30 +159,30 @@ class RBACContext(BaseModel):
     """
     username: str = Field(..., description="Username in MaxiKash system")
     user_pk: int = Field(..., description="Primary key of user")
-    role_id: Optional[int] = Field(None, description="Role ID from usuario.fk_rol")
+    role_id: int | None = Field(None, description="Role ID from usuario.fk_rol")
     role_name: str = Field(..., description="Role name from DB (dynamic)")
-    rol_info: Optional[RolInfo] = Field(None, description="Complete role information from DB")
+    rol_info: RolInfo | None = Field(None, description="Complete role information from DB")
 
     # Hierarchy levels
     hierarchy_level: int = Field(..., ge=1, le=9, description="Final hierarchy level (combined from role + geographic)")
     hierarchy_level_source: str = Field(..., description="Source of final level: 'role', 'geographic', or 'combined'")
     hierarchy_level_role: int = Field(..., description="Hierarchy level from role")
-    hierarchy_level_geografico: Optional[int] = Field(None, description="Hierarchy level from geographic assignment")
+    hierarchy_level_geografico: int | None = Field(None, description="Hierarchy level from geographic assignment")
 
     # Scopes
     data_scope: str = Field(..., description="Data scope (e.g., national, personal_clients)")
     geographic_scope: str = Field(..., description="Geographic scope (e.g., national, single_branch)")
 
     # Assignments
-    sucursal_id: Optional[int] = Field(None, description="Branch ID from usuario.fk_sucursal")
-    distribuidor_id: Optional[int] = Field(None, description="Distributor ID from sucursal.fk_distribuidor")
-    nivel_asignado: Optional[NivelAsignado] = Field(None, description="Geographic level assignment details")
+    sucursal_id: int | None = Field(None, description="Branch ID from usuario.fk_sucursal")
+    distribuidor_id: int | None = Field(None, description="Distributor ID from sucursal.fk_distribuidor")
+    nivel_asignado: NivelAsignado | None = Field(None, description="Geographic level assignment details")
 
     # Status
-    estatus: Optional[str] = Field(None, description="User status")
+    estatus: str | None = Field(None, description="User status")
 
     # Ofertas summary
-    ofertas_resumen: Optional[OfertasResumen] = Field(
+    ofertas_resumen: OfertasResumen | None = Field(
         None,
         description="Summary of user's active ofertas (count by etapa, totals)"
     )

@@ -5,23 +5,23 @@ Models for nivel (hierarchy levels), entidad (geographic entities),
 and usuario_nivel (user-entity assignments).
 """
 
-from typing import TYPE_CHECKING, Optional
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, String, DateTime, ForeignKey
+from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base
 from app.core.config import settings
+from app.models.base import Base
 
 # Check if running in production
 _is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
-    from app.models.usuario import Usuario
     from app.models.complementarios import Distribuidor
+    from app.models.usuario import Usuario
     if _is_production:
-        from app.models.geograficos import Regional, Divisional
+        pass
 
 
 class Nivel(Base):

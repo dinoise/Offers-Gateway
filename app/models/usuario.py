@@ -6,26 +6,26 @@ System users (operators, promoters, administrators).
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, String, ForeignKey
+from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, StatusMixin
 from app.core.config import settings
+from app.models.base import Base, StatusMixin
 
 # Check if running in production
 _is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
-    from app.models.rol import Rol
-    from app.models.complementarios import Sucursal
-    from app.models.oferta import Oferta
     from app.models.bitacoras import (
+        BitacoraEstatusEtapa,
+        BitacoraUsuarioEtapa,
         OfertaBitacora,
         PersonaBitacora,
-        BitacoraUsuarioEtapa,
-        BitacoraEstatusEtapa,
     )
+    from app.models.complementarios import Sucursal
     from app.models.nivel import UsuarioNivel
+    from app.models.oferta import Oferta
+    from app.models.rol import Rol
 
 
 class Usuario(Base, StatusMixin):
