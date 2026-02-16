@@ -35,9 +35,7 @@ class Persona(Base, StatusMixin):
     __tablename__ = "persona"
 
     # Primary Key
-    id_persona: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True, autoincrement=True
-    )
+    id_persona: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
 
     # Personal Information
     primer_nombre: Mapped[str | None] = mapped_column(String(255))

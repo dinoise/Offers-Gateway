@@ -5,7 +5,6 @@ Handles business logic for RBAC operations including user context retrieval
 and access validation.
 """
 
-
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,11 +35,7 @@ _is_production = settings.environment.lower() in ("production", "prod")
 class RBACService:
     """Service for RBAC business logic."""
 
-    def __init__(
-        self,
-        db: AsyncSession,
-        rbac_config: RBACConfig | None = None
-    ):
+    def __init__(self, db: AsyncSession, rbac_config: RBACConfig | None = None):
         """
         Initialize service with database session and configuration.
 
@@ -77,10 +72,7 @@ class RBACService:
 
         if not user_data:
             logger.warning(f"Usuario '{username}' not found in database")
-            raise HTTPException(
-                status_code=404,
-                detail=f"Usuario '{username}' not found"
-            )
+            raise HTTPException(status_code=404, detail=f"Usuario '{username}' not found")
 
         usuario, sucursal, rol = user_data
 
@@ -120,7 +112,7 @@ class RBACService:
             # Falls back to fk_nivel mapping if orden is None
             geo_hierarchy_level = self.rbac_config.map_nivel_to_hierarchy(
                 fk_nivel=entidad.fk_nivel,
-                orden=nivel.orden  # Dynamic from DB!
+                orden=nivel.orden,  # Dynamic from DB!
             )
 
             # Build regional info if available (production only)
@@ -149,8 +141,10 @@ class RBACService:
                     regional_info.divisional = divisional_info
 
             # Get FK values (only available in production)
-            fk_regional = getattr(usuario_nivel, 'fk_regional', None) if _is_production else None
-            fk_divisional = getattr(usuario_nivel, 'fk_divisional', None) if _is_production else None
+            fk_regional = getattr(usuario_nivel, "fk_regional", None) if _is_production else None
+            fk_divisional = (
+                getattr(usuario_nivel, "fk_divisional", None) if _is_production else None
+            )
 
             nivel_geografico = NivelAsignado(
                 id_entidad=entidad.id_entidad,
@@ -178,23 +172,25 @@ class RBACService:
         final_hierarchy_level, level_source = self.rbac_config.combine_hierarchy_levels(
             role_hierarchy_level,
             geo_hierarchy_level,
-            strategy="priority_geographic"  # Use geographic if available
+            strategy="priority_geographic",  # Use geographic if available
         )
 
         # 4. Calculate data and geographic scope based on final level
         data_scope = self.rbac_config.get_data_scope([usuario.fk_rol] if usuario.fk_rol else [])
-        geographic_scope = self.rbac_config.get_geographic_scope_level([usuario.fk_rol] if usuario.fk_rol else [])
+        geographic_scope = self.rbac_config.get_geographic_scope_level(
+            [usuario.fk_rol] if usuario.fk_rol else []
+        )
 
         # 5. Get ofertas summary with RBAC
         rbac_context = {
-            'username': username,
-            'user_pk': usuario.pk_usuario,
-            'hierarchy_level': final_hierarchy_level,
-            'data_scope': data_scope,
-            'geographic_scope': geographic_scope,
-            'role_ids': [usuario.fk_rol] if usuario.fk_rol else [],
-            'sucursal_id': usuario.fk_sucursal,
-            'distribuidor_id': sucursal.fk_distribuidor if sucursal else None,
+            "username": username,
+            "user_pk": usuario.pk_usuario,
+            "hierarchy_level": final_hierarchy_level,
+            "data_scope": data_scope,
+            "geographic_scope": geographic_scope,
+            "role_ids": [usuario.fk_rol] if usuario.fk_rol else [],
+            "sucursal_id": usuario.fk_sucursal,
+            "distribuidor_id": sucursal.fk_distribuidor if sucursal else None,
         }
         ofertas_resumen = await self._build_ofertas_resumen(rbac_context)
 
@@ -225,10 +221,7 @@ class RBACService:
             f"role={role_name}, sucursal={usuario.fk_sucursal}"
         )
 
-        return RBACContextResponse(
-            status="success",
-            data=context
-        )
+        return RBACContextResponse(status="success", data=context)
 
     async def _build_ofertas_resumen(self, rbac_context: dict) -> OfertasResumen:
         """
@@ -253,20 +246,13 @@ class RBACService:
         stats_stmt = self.oferta_repository.build_stats_query()
         stats_stmt = await rbac.apply_to_ofertas_query(stats_stmt)
         stats_result = await self.oferta_repository.get_stats_by_etapa(stats_stmt)
-        ofertas_por_etapa = {
-            row.etapa or 'Sin etapa': row.count for row in stats_result
-        }
+        ofertas_por_etapa = {row.etapa or "Sin etapa": row.count for row in stats_result}
         total = sum(ofertas_por_etapa.values())
 
-        return OfertasResumen(
-            ofertas_por_etapa=ofertas_por_etapa,
-            total_ofertas_activas=total
-        )
+        return OfertasResumen(ofertas_por_etapa=ofertas_por_etapa, total_ofertas_activas=total)
 
     async def validate_user_access(
-        self,
-        username: str,
-        resource_type: str = "ofertas"
+        self, username: str, resource_type: str = "ofertas"
     ) -> AccessValidationResponse:
         """
         Validate if user has access to a specific resource type.
@@ -288,10 +274,7 @@ class RBACService:
 
         if role_id is None:
             logger.warning(f"Usuario '{username}' not found in database")
-            raise HTTPException(
-                status_code=404,
-                detail=f"Usuario '{username}' not found"
-            )
+            raise HTTPException(status_code=404, detail=f"Usuario '{username}' not found")
 
         # Calculate access
         role_ids = [role_id] if role_id else []
@@ -306,7 +289,7 @@ class RBACService:
             resource_type=resource_type,
             has_access=has_access,
             hierarchy_level=hierarchy_level,
-            message=message
+            message=message,
         )
 
         logger.info(
@@ -315,6 +298,5 @@ class RBACService:
         )
 
         return AccessValidationResponse(
-            status="success" if has_access else "forbidden",
-            data=validation
+            status="success" if has_access else "forbidden", data=validation
         )

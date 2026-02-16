@@ -13,6 +13,7 @@ Usage:
     logger.debug("Debug information")
     logger.error("An error occurred")
 """
+
 import logging
 import sys
 import warnings
@@ -22,6 +23,7 @@ from app.core.config import settings
 # Try to import Google Cloud Logging (may not be available locally)
 try:
     from google.cloud import logging as cloud_logging
+
     CLOUD_LOGGING_AVAILABLE = True
 except ImportError:
     CLOUD_LOGGING_AVAILABLE = False
@@ -41,13 +43,13 @@ class ColoredFormatter(logging.Formatter):
 
     # ANSI color codes
     COLORS = {
-        'DEBUG': '\033[36m',      # Cyan
-        'INFO': '\033[32m',       # Green
-        'WARNING': '\033[33m',    # Yellow
-        'ERROR': '\033[31m',      # Red
-        'CRITICAL': '\033[1;31m', # Red + Bold
+        "DEBUG": "\033[36m",  # Cyan
+        "INFO": "\033[32m",  # Green
+        "WARNING": "\033[33m",  # Yellow
+        "ERROR": "\033[31m",  # Red
+        "CRITICAL": "\033[1;31m",  # Red + Bold
     }
-    RESET = '\033[0m'
+    RESET = "\033[0m"
 
     def format(self, record):
         # Add color to level name
@@ -93,8 +95,7 @@ def setup_logging() -> None:
 
         # Colored formatter for better readability
         formatter = ColoredFormatter(
-            fmt='%(asctime)s - %(levelname)s - %(name)s - %(message)s',
-            datefmt='%Y-%m-%d %H:%M:%S'
+            fmt="%(asctime)s - %(levelname)s - %(name)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
         )
         console_handler.setFormatter(formatter)
         root_logger.addHandler(console_handler)
@@ -115,13 +116,15 @@ def setup_logging() -> None:
                 console_handler.setLevel(log_level)
 
                 formatter = logging.Formatter(
-                    fmt='%(asctime)s - %(levelname)s - %(name)s - %(message)s',
-                    datefmt='%Y-%m-%d %H:%M:%S'
+                    fmt="%(asctime)s - %(levelname)s - %(name)s - %(message)s",
+                    datefmt="%Y-%m-%d %H:%M:%S",
                 )
                 console_handler.setFormatter(formatter)
                 root_logger.addHandler(console_handler)
 
-                root_logger.info(f"☁️  Cloud logging configured (project: {settings.google_cloud_project}, level: {log_level_str})")
+                root_logger.info(
+                    f"☁️  Cloud logging configured (project: {settings.google_cloud_project}, level: {log_level_str})"
+                )
 
             except Exception as e:
                 # Fallback to console logging if Cloud Logging fails
@@ -129,21 +132,23 @@ def setup_logging() -> None:
                 console_handler.setLevel(log_level)
 
                 formatter = logging.Formatter(
-                    fmt='%(asctime)s - %(levelname)s - %(name)s - %(message)s',
-                    datefmt='%Y-%m-%d %H:%M:%S'
+                    fmt="%(asctime)s - %(levelname)s - %(name)s - %(message)s",
+                    datefmt="%Y-%m-%d %H:%M:%S",
                 )
                 console_handler.setFormatter(formatter)
                 root_logger.addHandler(console_handler)
 
-                root_logger.warning(f"⚠️  Failed to setup Cloud Logging: {e}. Using console logging.")
+                root_logger.warning(
+                    f"⚠️  Failed to setup Cloud Logging: {e}. Using console logging."
+                )
         else:
             # Fallback if google-cloud-logging is not installed
             console_handler = logging.StreamHandler(sys.stdout)
             console_handler.setLevel(log_level)
 
             formatter = logging.Formatter(
-                fmt='%(asctime)s - %(levelname)s - %(name)s - %(message)s',
-                datefmt='%Y-%m-%d %H:%M:%S'
+                fmt="%(asctime)s - %(levelname)s - %(name)s - %(message)s",
+                datefmt="%Y-%m-%d %H:%M:%S",
             )
             console_handler.setFormatter(formatter)
             root_logger.addHandler(console_handler)
@@ -163,31 +168,28 @@ def _suppress_noisy_loggers() -> None:
     """
     noisy_loggers = [
         # HTTP & Network libraries
-        'urllib3',
-        'httpcore.connection',     # HTTP connection logs
-        'httpcore.http11',         # HTTP/1.1 protocol logs
-        'httpcore',                # General httpcore logs
-        'httpx',                   # HTTPX client logs
-
+        "urllib3",
+        "httpcore.connection",  # HTTP connection logs
+        "httpcore.http11",  # HTTP/1.1 protocol logs
+        "httpcore",  # General httpcore logs
+        "httpx",  # HTTPX client logs
         # Google Cloud libraries
-        'google.auth',
-        'google.api_core',
-        'google_adk.google.adk.models.registry', # Google ADK model registry logs
-        'google.genai.types',      # Google Gen AI SDK warnings
-        'google.genai._api_client', # Google Gen AI API client
-
+        "google.auth",
+        "google.api_core",
+        "google_adk.google.adk.models.registry",  # Google ADK model registry logs
+        "google.genai.types",  # Google Gen AI SDK warnings
+        "google.genai._api_client",  # Google Gen AI API client
         # Python stdlib
-        'asyncio',                 # AsyncIO selector logs
-
+        "asyncio",  # AsyncIO selector logs
         # Web frameworks
-        'werkzeug',                # Flask's built-in server
+        "werkzeug",  # Flask's built-in server
     ]
 
     for logger_name in noisy_loggers:
         logging.getLogger(logger_name).setLevel(logging.WARNING)
 
     # Also suppress asyncio warnings at the Python warnings level
-    warnings.filterwarnings('ignore', category=RuntimeWarning, module='asyncio')
+    warnings.filterwarnings("ignore", category=RuntimeWarning, module="asyncio")
 
 
 def get_logger(name: str) -> logging.Logger:

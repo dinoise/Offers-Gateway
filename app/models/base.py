@@ -34,9 +34,7 @@ class TimestampMixin:
     @declared_attr.directive
     def fecha_modificacion(cls) -> Mapped[datetime | None]:
         """Last modification timestamp."""
-        return mapped_column(
-            DateTime, default=datetime.now, onupdate=datetime.now, nullable=True
-        )
+        return mapped_column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=True)
 
 
 class StatusMixin:

@@ -22,19 +22,19 @@ from .rbac import (
 
 __all__ = [
     # Base schemas
-    'ResponseBase',
-    'PaginatedResponse',
-    'ErrorResponse',
+    "ResponseBase",
+    "PaginatedResponse",
+    "ErrorResponse",
     # Oferta schemas
-    'OfertaResponse',
-    'OfertaDetailResponse',
-    'OfertaListResponse',
-    'OfertaStatsResponse',
-    'OfertaQueryParams',
+    "OfertaResponse",
+    "OfertaDetailResponse",
+    "OfertaListResponse",
+    "OfertaStatsResponse",
+    "OfertaQueryParams",
     # RBAC schemas
-    'NivelAsignado',
-    'RBACContext',
-    'RBACContextResponse',
-    'AccessValidation',
-    'AccessValidationResponse',
+    "NivelAsignado",
+    "RBACContext",
+    "RBACContextResponse",
+    "AccessValidation",
+    "AccessValidationResponse",
 ]

@@ -71,6 +71,7 @@ class EtapasRol(Base):
 
 # EtapasRolGenerico and EtapasRolVento only exist in development database
 if not _is_production:
+
     class EtapasRolGenerico(Base):
         """
         Generic stage transitions for roles.

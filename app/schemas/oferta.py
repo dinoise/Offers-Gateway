@@ -14,6 +14,7 @@ from .base import RBACFiltersInfo, ResponseBase
 # Request Schemas (Input Validation)
 # ============================================================================
 
+
 class OfertaQueryParams(BaseModel):
     """Query parameters for filtering ofertas - Single route with multiple capabilities."""
 
@@ -22,26 +23,26 @@ class OfertaQueryParams(BaseModel):
         None,
         description="Filter by etapa (workflow stage)",
         max_length=50,
-        examples=["Captura", "Autorización", "Entrega"]
+        examples=["Captura", "Autorización", "Entrega"],
     )
     # Búsquedas por entidades (para agente de IA)
     sucursal_nombre: str | None = Field(
         None,
         description="Search by sucursal name (fuzzy match). Requires level 1-4.",
         max_length=200,
-        examples=["Vento Morelia Chapultepec"]
+        examples=["Vento Morelia Chapultepec"],
     )
     cliente_nombre: str | None = Field(
         None,
         description="Search by client name (fuzzy match). Available to all levels.",
         max_length=200,
-        examples=["Juan Pérez"]
+        examples=["Juan Pérez"],
     )
     distribuidor_nombre: str | None = Field(
         None,
         description="Search by distribuidor name. Requires level 1-4.",
         max_length=200,
-        examples=["Italika Guadalajara"]
+        examples=["Italika Guadalajara"],
     )
 
     # Filtros de fecha
@@ -49,65 +50,40 @@ class OfertaQueryParams(BaseModel):
         None,
         description="Start date filter (YYYY-MM-DD)",
         pattern=r"^\d{4}-\d{2}-\d{2}$",
-        examples=["2024-01-01"]
+        examples=["2024-01-01"],
     )
     fecha_hasta: str | None = Field(
         None,
         description="End date filter (YYYY-MM-DD)",
         pattern=r"^\d{4}-\d{2}-\d{2}$",
-        examples=["2024-12-31"]
+        examples=["2024-12-31"],
     )
 
     # Filtros de monto
     monto_min: float | None = Field(
-        None,
-        description="Minimum amount to finance",
-        ge=0,
-        examples=[50000.00]
+        None, description="Minimum amount to finance", ge=0, examples=[50000.00]
     )
     monto_max: float | None = Field(
-        None,
-        description="Maximum amount to finance",
-        ge=0,
-        examples=[100000.00]
+        None, description="Maximum amount to finance", ge=0, examples=[100000.00]
     )
 
     # Paginación
     limit: int = Field(
-        default=50,
-        description="Maximum number of results to return",
-        ge=1,
-        le=1000,
-        examples=[50]
+        default=50, description="Maximum number of results to return", ge=1, le=1000, examples=[50]
     )
-    offset: int = Field(
-        default=0,
-        description="Offset for pagination",
-        ge=0,
-        examples=[0]
-    )
+    offset: int = Field(default=0, description="Offset for pagination", ge=0, examples=[0])
 
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
-                {
-                    "etapa": "Captura",
-                    "limit": 50
-                },
-                {
-                    "sucursal_nombre": "Vento Morelia Chapultepec",
-                    "limit": 20
-                },
+                {"etapa": "Captura", "limit": 50},
+                {"sucursal_nombre": "Vento Morelia Chapultepec", "limit": 20},
                 {
                     "cliente_nombre": "Juan Pérez",
                     "fecha_desde": "2024-01-01",
-                    "fecha_hasta": "2024-12-31"
+                    "fecha_hasta": "2024-12-31",
                 },
-                {
-                    "etapa": "autorizada",
-                    "monto_min": 50000,
-                    "limit": 100
-                }
+                {"etapa": "autorizada", "monto_min": 50000, "limit": 100},
             ]
         }
     )
@@ -117,32 +93,21 @@ class OfertaQueryParams(BaseModel):
 # Response Schemas (Output Validation)
 # ============================================================================
 
+
 class OfertaSummary(BaseModel):
     """Summary view of Oferta (for list endpoints) - User-friendly format."""
 
-    id_oferta: int = Field(
-        ...,
-        description="Unique identifier for the oferta",
-        examples=[12345]
-    )
+    id_oferta: int = Field(..., description="Unique identifier for the oferta", examples=[12345])
 
-    etapa: str | None = Field(
-        None,
-        description="Current workflow stage",
-        examples=["Captura"]
-    )
+    etapa: str | None = Field(None, description="Current workflow stage", examples=["Captura"])
 
     # Nombres legibles
     cliente_nombre: str | None = Field(
-        None,
-        description="Nombre completo del cliente",
-        examples=["Juan Pérez García"]
+        None, description="Nombre completo del cliente", examples=["Juan Pérez García"]
     )
 
     monto_financiar: float | None = Field(
-        None,
-        description="Monto a financiar",
-        examples=[40000.00]
+        None, description="Monto a financiar", examples=[40000.00]
     )
 
     model_config = ConfigDict(
@@ -152,9 +117,9 @@ class OfertaSummary(BaseModel):
                 "id_oferta": 12345,
                 "etapa": "Captura",
                 "cliente_nombre": "Juan Pérez García",
-                "monto_financiar": 40000.00
+                "monto_financiar": 40000.00,
             }
-        }
+        },
     )
 
 
@@ -163,50 +128,32 @@ class OfertaDetail(OfertaSummary):
 
     # Información del promotor
     numero_promotor: str | None = Field(
-        None,
-        description="Número de promotor",
-        examples=["PROM-001"]
+        None, description="Número de promotor", examples=["PROM-001"]
     )
 
     # Información de la motocicleta
     modelo_moto: str | None = Field(
-        None,
-        description="Modelo de la motocicleta",
-        examples=["Honda Wave 110"]
+        None, description="Modelo de la motocicleta", examples=["Honda Wave 110"]
     )
-    marca_moto: str | None = Field(
-        None,
-        description="Marca de la motocicleta",
-        examples=["Honda"]
-    )
+    marca_moto: str | None = Field(None, description="Marca de la motocicleta", examples=["Honda"])
 
     # Información financiera detallada
     enganche: float | None = Field(
-        None,
-        description="Monto del enganche (pago inicial)",
-        examples=[10000.00]
+        None, description="Monto del enganche (pago inicial)", examples=[10000.00]
     )
     semanas: int | None = Field(
-        None,
-        description="Número de semanas de financiamiento",
-        examples=[52]
+        None, description="Número de semanas de financiamiento", examples=[52]
     )
 
     # Fechas adicionales de la oferta
-    fecha_apertura: datetime | None = Field(
-        None,
-        description="Fecha de apertura de la oferta"
-    )
-    fecha_primer_pago: datetime | None = Field(
-        None,
-        description="Fecha programada del primer pago"
-    )
+    fecha_apertura: datetime | None = Field(None, description="Fecha de apertura de la oferta")
+    fecha_primer_pago: datetime | None = Field(None, description="Fecha programada del primer pago")
 
     # Información de sucursal
     sucursal_nombre: str | None = Field(
         None,
         description="Nombre de la sucursal donde se creó la oferta",
-        examples=["Vento Morelia Chapultepec"]
+        examples=["Vento Morelia Chapultepec"],
     )
 
     model_config = ConfigDict(
@@ -232,9 +179,9 @@ class OfertaDetail(OfertaSummary):
                 "semanas": 52,
                 "fecha_apertura": "2024-01-15T00:00:00",
                 "fecha_primer_pago": "2024-02-01T00:00:00",
-                "sucursal_nombre": "Vento Morelia Chapultepec"
+                "sucursal_nombre": "Vento Morelia Chapultepec",
             }
-        }
+        },
     )
 
 
@@ -242,22 +189,14 @@ class OfertaDetail(OfertaSummary):
 # API Response Schemas
 # ============================================================================
 
+
 class OfertaListResponse(ResponseBase):
     """Response schema for list of ofertas."""
 
-    count: int = Field(
-        ...,
-        description="Total number of ofertas returned",
-        ge=0,
-        examples=[5]
-    )
-    data: list[OfertaSummary] = Field(
-        ...,
-        description="List of ofertas"
-    )
+    count: int = Field(..., description="Total number of ofertas returned", ge=0, examples=[5])
+    data: list[OfertaSummary] = Field(..., description="List of ofertas")
     filters_applied: RBACFiltersInfo = Field(
-        ...,
-        description="RBAC filters that were applied to the query"
+        ..., description="RBAC filters that were applied to the query"
     )
 
     model_config = ConfigDict(
@@ -274,7 +213,7 @@ class OfertaListResponse(ResponseBase):
                         "fk_persona": 5678,
                         "fk_usuario_creacion": 42,
                         "precio_moto": 50000.00,
-                        "monto_financiar": 40000.00
+                        "monto_financiar": 40000.00,
                     }
                 ],
                 "filters_applied": {
@@ -282,8 +221,8 @@ class OfertaListResponse(ResponseBase):
                     "hierarchy_level": 8,
                     "data_scope": "personal_clients",
                     "geographic_scope": "single_branch",
-                    "filter_type": "personal"
-                }
+                    "filter_type": "personal",
+                },
             }
         }
     )
@@ -292,10 +231,7 @@ class OfertaListResponse(ResponseBase):
 class OfertaDetailResponse(ResponseBase):
     """Response schema for single oferta detail."""
 
-    data: OfertaDetail = Field(
-        ...,
-        description="Detailed oferta information"
-    )
+    data: OfertaDetail = Field(..., description="Detailed oferta information")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -314,8 +250,8 @@ class OfertaDetailResponse(ResponseBase):
                     "precio_moto": 50000.00,
                     "enganche": 10000.00,
                     "monto_financiar": 40000.00,
-                    "semanas": 52
-                }
+                    "semanas": 52,
+                },
             }
         }
     )
@@ -327,36 +263,28 @@ class OfertaStatsResponse(ResponseBase):
     stats: dict[str, int] = Field(
         ...,
         description="Statistics grouped by etapa (stage)",
-        examples=[{"Captura": 5, "Autorización": 3, "Entrega": 2}]
+        examples=[{"Captura": 5, "Autorización": 3, "Entrega": 2}],
     )
     total: int = Field(
-        ...,
-        description="Total number of ofertas across all etapas",
-        ge=0,
-        examples=[10]
+        ..., description="Total number of ofertas across all etapas", ge=0, examples=[10]
     )
     filters_applied: RBACFiltersInfo = Field(
-        ...,
-        description="RBAC filters that were applied to the query"
+        ..., description="RBAC filters that were applied to the query"
     )
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "status": "success",
-                "stats": {
-                    "Captura": 5,
-                    "Autorización": 3,
-                    "Entrega": 2
-                },
+                "stats": {"Captura": 5, "Autorización": 3, "Entrega": 2},
                 "total": 10,
                 "filters_applied": {
                     "username": "juan.perez",
                     "hierarchy_level": 8,
                     "data_scope": "personal_clients",
                     "geographic_scope": "single_branch",
-                    "filter_type": "personal"
-                }
+                    "filter_type": "personal",
+                },
             }
         }
     )
@@ -366,23 +294,16 @@ class OfertaStatsResponse(ResponseBase):
 # Reembolsos Pendientes Schemas
 # ============================================================================
 
+
 class ReembolsoPendienteItem(BaseModel):
     """Detail of a single oferta pending reimbursement."""
 
-    id_oferta: int = Field(
-        ...,
-        description="Unique identifier for the oferta",
-        examples=[12345]
-    )
+    id_oferta: int = Field(..., description="Unique identifier for the oferta", examples=[12345])
     cliente_nombre: str | None = Field(
-        None,
-        description="Nombre completo del cliente",
-        examples=["Juan Pérez García"]
+        None, description="Nombre completo del cliente", examples=["Juan Pérez García"]
     )
     monto_financiar: float | None = Field(
-        None,
-        description="Monto a financiar",
-        examples=[40000.00]
+        None, description="Monto a financiar", examples=[40000.00]
     )
 
     model_config = ConfigDict(from_attributes=True)
@@ -392,34 +313,21 @@ class ReembolsoPendienteResponse(ResponseBase):
     """Response schema for pending reimbursements summary."""
 
     cantidad: int = Field(
-        ...,
-        description="Cantidad total de ofertas pendientes de reembolso",
-        ge=0,
-        examples=[25]
+        ..., description="Cantidad total de ofertas pendientes de reembolso", ge=0, examples=[25]
     )
     total_deuda: float = Field(
         ...,
         description="Suma total de montos a financiar de todas las ofertas pendientes de reembolso",
         ge=0,
-        examples=[120000.00]
+        examples=[120000.00],
     )
-    limit: int = Field(
-        ...,
-        description="Límite de resultados por página",
-        examples=[10]
-    )
-    offset: int = Field(
-        ...,
-        description="Offset de paginación",
-        examples=[0]
-    )
+    limit: int = Field(..., description="Límite de resultados por página", examples=[10])
+    offset: int = Field(..., description="Offset de paginación", examples=[0])
     ofertas: list[ReembolsoPendienteItem] = Field(
-        ...,
-        description="Detalle de cada oferta pendiente de reembolso (paginado)"
+        ..., description="Detalle de cada oferta pendiente de reembolso (paginado)"
     )
     filters_applied: RBACFiltersInfo = Field(
-        ...,
-        description="RBAC filters that were applied to the query"
+        ..., description="RBAC filters that were applied to the query"
     )
 
     model_config = ConfigDict(
@@ -434,21 +342,21 @@ class ReembolsoPendienteResponse(ResponseBase):
                     {
                         "id_oferta": 123,
                         "cliente_nombre": "Juan Pérez García",
-                        "monto_financiar": 40000.00
+                        "monto_financiar": 40000.00,
                     },
                     {
                         "id_oferta": 456,
                         "cliente_nombre": "María López Sánchez",
-                        "monto_financiar": 40000.00
-                    }
+                        "monto_financiar": 40000.00,
+                    },
                 ],
                 "filters_applied": {
                     "username": "juan.perez",
                     "hierarchy_level": 8,
                     "data_scope": "personal_clients",
                     "geographic_scope": "single_branch",
-                    "filter_type": "personal"
-                }
+                    "filter_type": "personal",
+                },
             }
         }
     )

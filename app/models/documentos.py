@@ -36,9 +36,7 @@ class OfertaDocumentos(Base):
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    pk_oferta_documentos: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    pk_oferta_documentos: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Keys
     fk_oferta: Mapped[int | None] = mapped_column(
@@ -81,9 +79,7 @@ class PersonaDocumentos(Base):
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    id_documento: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id_documento: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Keys
     fk_persona: Mapped[int | None] = mapped_column(

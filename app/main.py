@@ -123,6 +123,7 @@ async def health_check():
         "timestamp": datetime.now(),
     }
 
+
 @app.get("/", tags=["Root"])
 async def root():
     """Root endpoint."""

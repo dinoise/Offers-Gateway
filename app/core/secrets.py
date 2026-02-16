@@ -28,6 +28,7 @@ logger = get_logger(__name__)
 # ==================== Secret Name Constants ====================
 # Centralized secret names for easy maintenance
 
+
 class SecretNames:
     """
     Constants for secret names in Google Cloud Secret Manager.
@@ -45,6 +46,7 @@ class SecretNames:
     def _get_prefix() -> str:
         """Get secret name prefix based on environment."""
         import os
+
         env = settings.environment.lower() or os.getenv("ENVIRONMENT", "development").lower()
         # Map environment names
         env_map = {
@@ -52,7 +54,7 @@ class SecretNames:
             "development": "dev",
             "staging": "staging",
             "production": "prod",
-            "prod": "prod"
+            "prod": "prod",
         }
         env = env_map.get(env, env)
         return f"maxikash-apification-{env}"
@@ -97,6 +99,7 @@ class SecretNames:
 
 # ==================== Secret Manager ====================
 
+
 class SecretManager:
     """
     Manages secrets from Google Cloud Secret Manager.
@@ -112,7 +115,7 @@ class SecretManager:
     def __init__(
         self,
         project_id: str,
-        cache_ttl_seconds: int = 3600  # 1 hour
+        cache_ttl_seconds: int = 3600,  # 1 hour
     ):
         """
         Initialize Secret Manager.
@@ -139,11 +142,7 @@ class SecretManager:
             logger.error(f"❌ Failed to initialize Secret Manager client: {e}")
             raise
 
-    def get_secret(
-        self,
-        secret_name: str,
-        version: str = "latest"
-    ) -> str:
+    def get_secret(self, secret_name: str, version: str = "latest") -> str:
         """
         Retrieve a secret from Google Cloud Secret Manager.
 
@@ -224,7 +223,7 @@ class SecretManager:
 
         try:
             response = self._client.access_secret_version(request={"name": secret_path})
-            return response.payload.data.decode('UTF-8')
+            return response.payload.data.decode("UTF-8")
 
         except gcp_exceptions.NotFound:
             raise ValueError(
@@ -233,10 +232,7 @@ class SecretManager:
             )
 
         except gcp_exceptions.PermissionDenied as e:
-            raise ValueError(
-                f"Permission denied accessing secret '{secret_name}'. "
-                f"Exception: {e}"
-            )
+            raise ValueError(f"Permission denied accessing secret '{secret_name}'. Exception: {e}")
 
         except gcp_exceptions.DeadlineExceeded:
             raise ValueError(f"Timeout accessing secret '{secret_name}'")
@@ -291,6 +287,7 @@ class SecretManager:
 
 # ==================== Singleton Instance ====================
 
+
 @lru_cache
 def get_secrets() -> SecretManager:
     """
@@ -323,5 +320,5 @@ def get_secrets() -> SecretManager:
 
     return SecretManager(
         project_id=project_id,
-        cache_ttl_seconds=3600  # 1 hour cache
+        cache_ttl_seconds=3600,  # 1 hour cache
     )

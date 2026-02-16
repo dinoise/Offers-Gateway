@@ -46,9 +46,7 @@ class Rol(Base, StatusMixin):
     # ==================== RELATIONSHIPS ====================
 
     # One-to-Many: Users with this role
-    usuarios: Mapped[list["Usuario"]] = relationship(
-        "Usuario", back_populates="rol", lazy="noload"
-    )
+    usuarios: Mapped[list["Usuario"]] = relationship("Usuario", back_populates="rol", lazy="noload")
 
     # One-to-Many: Workflow permissions
     etapas_rol: Mapped[list["EtapasRol"]] = relationship(
@@ -67,9 +65,5 @@ class Rol(Base, StatusMixin):
 
 # EtapasRolGenerico and EtapasRolVento relationships only in development
 if not _is_production:
-    Rol.etapas_rol_generico = relationship(
-        "EtapasRolGenerico", back_populates="rol", lazy="noload"
-    )
-    Rol.etapas_rol_vento = relationship(
-        "EtapasRolVento", back_populates="rol", lazy="noload"
-    )
+    Rol.etapas_rol_generico = relationship("EtapasRolGenerico", back_populates="rol", lazy="noload")
+    Rol.etapas_rol_vento = relationship("EtapasRolVento", back_populates="rol", lazy="noload")

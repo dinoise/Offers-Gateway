@@ -129,9 +129,7 @@ async def test_rbac_context_user_not_found(rbac_client, mock_rbac_service):
 
 async def test_rbac_validate_access_granted(rbac_client):
     """GET /rbac/validate/test.user?resource_type=ofertas should validate access."""
-    response = await rbac_client.get(
-        "/api/v1/rbac/validate/test.user?resource_type=ofertas"
-    )
+    response = await rbac_client.get("/api/v1/rbac/validate/test.user?resource_type=ofertas")
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "success"
@@ -140,13 +138,9 @@ async def test_rbac_validate_access_granted(rbac_client):
 
 async def test_rbac_validate_access_denied(rbac_client, mock_rbac_service):
     """Validation should return denied for restricted resources."""
-    mock_rbac_service.validate_user_access = AsyncMock(
-        return_value=SAMPLE_VALIDATION_DENIED
-    )
+    mock_rbac_service.validate_user_access = AsyncMock(return_value=SAMPLE_VALIDATION_DENIED)
 
-    response = await rbac_client.get(
-        "/api/v1/rbac/validate/test.user?resource_type=financial_data"
-    )
+    response = await rbac_client.get("/api/v1/rbac/validate/test.user?resource_type=financial_data")
     assert response.status_code == 200
     data = response.json()
     assert data["data"]["has_access"] is False

@@ -26,8 +26,7 @@ router = APIRouter()
 
 
 def get_oferta_service(
-    rbac_filters: dict = Depends(extract_rbac_filters),
-    db: AsyncSession = Depends(get_db)
+    rbac_filters: dict = Depends(extract_rbac_filters), db: AsyncSession = Depends(get_db)
 ) -> OfertaService:
     """
     Dependency to create OfertaService instance.
@@ -83,49 +82,37 @@ def get_oferta_service(
         },
         404: {
             "description": "Sucursal/Distribuidor not found",
-        }
-    }
+        },
+    },
 )
 async def get_ofertas(
     # Filtros básicos
     etapa: str | None = Query(None, description="Filter by etapa (workflow stage)"),
-
     # Búsquedas por entidades (para agente de IA)
     sucursal_nombre: str | None = Query(
-        None,
-        description="Search by sucursal name (fuzzy match). Requires level 1-4."
+        None, description="Search by sucursal name (fuzzy match). Requires level 1-4."
     ),
     cliente_nombre: str | None = Query(
-        None,
-        description="Search by client name (fuzzy match). Available to all levels."
+        None, description="Search by client name (fuzzy match). Available to all levels."
     ),
     distribuidor_nombre: str | None = Query(
-        None,
-        description="Search by distribuidor name. Requires level 1-4."
+        None, description="Search by distribuidor name. Requires level 1-4."
     ),
-
     # Filtros de fecha
     fecha_desde: str | None = Query(
-        None,
-        description="Start date filter (YYYY-MM-DD)",
-        pattern=r"^\d{4}-\d{2}-\d{2}$"
+        None, description="Start date filter (YYYY-MM-DD)", pattern=r"^\d{4}-\d{2}-\d{2}$"
     ),
     fecha_hasta: str | None = Query(
-        None,
-        description="End date filter (YYYY-MM-DD)",
-        pattern=r"^\d{4}-\d{2}-\d{2}$"
+        None, description="End date filter (YYYY-MM-DD)", pattern=r"^\d{4}-\d{2}-\d{2}$"
     ),
-
     # Filtros de monto
     monto_min: float | None = Query(None, ge=0, description="Minimum amount to finance"),
     monto_max: float | None = Query(None, ge=0, description="Maximum amount to finance"),
-
     # Paginación
     limit: int = Query(50, ge=1, le=1000, description="Maximum number of results"),
     offset: int = Query(0, ge=0, description="Offset for pagination"),
-
     # Servicio con RBAC
-    service: OfertaService = Depends(get_oferta_service)
+    service: OfertaService = Depends(get_oferta_service),
 ) -> OfertaListResponse:
     """
     Get ofertas with dynamic filtering and RLS.
@@ -152,7 +139,7 @@ async def get_ofertas(
         monto_min=monto_min,
         monto_max=monto_max,
         limit=limit,
-        offset=offset
+        offset=offset,
     )
 
 
@@ -180,12 +167,12 @@ async def get_ofertas(
             "description": "Pending reimbursements summary",
             "model": ReembolsoPendienteResponse,
         }
-    }
+    },
 )
 async def get_reembolsos_pendientes(
     limit: int = Query(10, ge=1, le=100, description="Maximum number of results"),
     offset: int = Query(0, ge=0, description="Offset for pagination"),
-    service: OfertaService = Depends(get_oferta_service)
+    service: OfertaService = Depends(get_oferta_service),
 ) -> ReembolsoPendienteResponse:
     """
     Get ofertas pending reimbursement with totals.
@@ -220,12 +207,11 @@ async def get_reembolsos_pendientes(
         404: {
             "description": "Oferta not found or access denied",
             "model": ErrorResponse,
-        }
-    }
+        },
+    },
 )
 async def get_oferta_detail(
-    id_oferta: int,
-    service: OfertaService = Depends(get_oferta_service)
+    id_oferta: int, service: OfertaService = Depends(get_oferta_service)
 ) -> OfertaDetailResponse | ErrorResponse:
     """
     Get detailed information about a specific oferta.
@@ -256,10 +242,10 @@ async def get_oferta_detail(
             "description": "Statistics grouped by etapa",
             "model": OfertaStatsResponse,
         }
-    }
+    },
 )
 async def get_ofertas_stats_by_etapa(
-    service: OfertaService = Depends(get_oferta_service)
+    service: OfertaService = Depends(get_oferta_service),
 ) -> OfertaStatsResponse:
     """
     Get statistics of ofertas grouped by etapa.

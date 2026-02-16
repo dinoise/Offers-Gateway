@@ -75,10 +75,7 @@ class Usuario(Base, StatusMixin):
 
     # Many-to-One: User belongs to a branch
     sucursal: Mapped["Sucursal | None"] = relationship(
-        "Sucursal",
-        foreign_keys=[fk_sucursal],
-        back_populates="usuarios",
-        lazy="noload"
+        "Sucursal", foreign_keys=[fk_sucursal], back_populates="usuarios", lazy="noload"
     )
 
     # One-to-Many: Offers created by this user
@@ -125,13 +122,15 @@ class Usuario(Base, StatusMixin):
         "UsuarioNivel",
         foreign_keys="UsuarioNivel.fk_usuario",
         back_populates="usuario",
-        lazy="noload"
+        lazy="noload",
     )
 
     def __repr__(self) -> str:
         """String representation."""
         nombre_completo = f"{self.primer_nombre or ''} {self.apellido_paterno or ''}".strip()
-        return f"<Usuario(id={self.pk_usuario}, usuario='{self.usuario}', nombre='{nombre_completo}')>"
+        return (
+            f"<Usuario(id={self.pk_usuario}, usuario='{self.usuario}', nombre='{nombre_completo}')>"
+        )
 
     @property
     def nombre_completo(self) -> str:

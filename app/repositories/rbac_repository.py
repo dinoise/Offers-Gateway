@@ -217,8 +217,6 @@ class RBACRepository:
             grandchildren = await self.get_child_entities(child_id)
             all_descendants.extend(grandchildren)
 
-        logger.debug(
-            f"Found {len(all_descendants)} descendant entities for parent {parent_id}"
-        )
+        logger.debug(f"Found {len(all_descendants)} descendant entities for parent {parent_id}")
 
         return all_descendants

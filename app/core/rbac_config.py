@@ -5,7 +5,6 @@ Maps roles to hierarchy levels and provides utility functions
 for role-based access control using Pydantic models.
 """
 
-
 from app.core.logging import get_logger
 from app.core.rbac_models import RBACSettings, get_rbac_settings
 
@@ -54,9 +53,7 @@ class RBACConfig:
                 role_detail = self.settings.role_details[role_str]
                 level = role_detail.level
                 min_level = min(min_level, level)
-                logger.debug(
-                    f"Role {role_id} ({role_detail.name}) maps to level {level}"
-                )
+                logger.debug(f"Role {role_id} ({role_detail.name}) maps to level {level}")
 
         logger.info(f"Calculated hierarchy level {min_level} for role_ids {role_ids}")
         return min_level
@@ -75,8 +72,7 @@ class RBACConfig:
 
         # Use mapping from settings (centralized configuration)
         scope: str = self.settings.data_scope_mapping.level_to_scope.get(
-            hierarchy_level,
-            self.settings.data_scope_mapping.default_scope
+            hierarchy_level, self.settings.data_scope_mapping.default_scope
         )
 
         logger.debug(f"Level {hierarchy_level} maps to scope '{scope}'")
@@ -111,12 +107,13 @@ class RBACConfig:
         hierarchy_level: int = self.get_hierarchy_level(role_ids)
 
         # Use access matrix from settings (centralized configuration)
-        allowed_levels: list[int] = self.settings.resource_access_matrix.get_allowed_levels(resource_type)
+        allowed_levels: list[int] = self.settings.resource_access_matrix.get_allowed_levels(
+            resource_type
+        )
         can_access: bool = hierarchy_level in allowed_levels
 
         logger.debug(
-            f"Level {hierarchy_level} {'CAN' if can_access else 'CANNOT'} "
-            f"access '{resource_type}'"
+            f"Level {hierarchy_level} {'CAN' if can_access else 'CANNOT'} access '{resource_type}'"
         )
         return can_access
 
@@ -188,11 +185,7 @@ class RBACConfig:
         logger.debug(f"Converted nivel.orden={orden} → hierarchy_level={hierarchy_level}")
         return hierarchy_level
 
-    def map_nivel_to_hierarchy(
-        self,
-        fk_nivel: int | None,
-        orden: int | None = None
-    ) -> int:
+    def map_nivel_to_hierarchy(self, fk_nivel: int | None, orden: int | None = None) -> int:
         """
         Map nivel geográfico to hierarchy level.
 
@@ -242,15 +235,11 @@ class RBACConfig:
             Nivel name or "Unknown"
         """
         return self.settings.nivel_geografico_mapping.hierarchy_to_name.get(
-            hierarchy_level,
-            "Unknown"
+            hierarchy_level, "Unknown"
         )
 
     def combine_hierarchy_levels(
-        self,
-        role_level: int,
-        geographic_level: int | None,
-        strategy: str = "priority_geographic"
+        self, role_level: int, geographic_level: int | None, strategy: str = "priority_geographic"
     ) -> tuple[int, str]:
         """
         Combine role-based and geographic-based hierarchy levels.
@@ -266,16 +255,17 @@ class RBACConfig:
         Returns:
             (final_level, source) where source is 'role', 'geographic', or 'combined'
         """
-        if geographic_level is None or geographic_level == self.settings.nivel_geografico_mapping.default_level:
+        if (
+            geographic_level is None
+            or geographic_level == self.settings.nivel_geografico_mapping.default_level
+        ):
             # No geographic assignment, use role
             logger.debug(f"No geographic assignment, using role level {role_level}")
             return (role_level, "role")
 
         if strategy == "priority_geographic":
             # Use geographic level if it exists
-            logger.info(
-                f"Using geographic level {geographic_level} (role was {role_level})"
-            )
+            logger.info(f"Using geographic level {geographic_level} (role was {role_level})")
             return (geographic_level, "geographic")
 
         if strategy == "most_permissive":
@@ -283,8 +273,7 @@ class RBACConfig:
             final_level = min(role_level, geographic_level)
             source = "geographic" if final_level == geographic_level else "role"
             logger.info(
-                f"Using most permissive: {final_level} "
-                f"(role={role_level}, geo={geographic_level})"
+                f"Using most permissive: {final_level} (role={role_level}, geo={geographic_level})"
             )
             return (final_level, source)
 
@@ -293,8 +282,7 @@ class RBACConfig:
             final_level = max(role_level, geographic_level)
             source = "geographic" if final_level == geographic_level else "role"
             logger.info(
-                f"Using most restrictive: {final_level} "
-                f"(role={role_level}, geo={geographic_level})"
+                f"Using most restrictive: {final_level} (role={role_level}, geo={geographic_level})"
             )
             return (final_level, source)
 
@@ -334,12 +322,8 @@ def load_agent_config() -> dict:
         "role_hierarchy_config": {
             "version": settings.version,
             "description": settings.description,
-            "role_details": {
-                k: v.model_dump() for k, v in settings.role_details.items()
-            },
-            "hierarchy_levels": {
-                k: v.model_dump() for k, v in settings.hierarchy_levels.items()
-            },
+            "role_details": {k: v.model_dump() for k, v in settings.role_details.items()},
+            "hierarchy_levels": {k: v.model_dump() for k, v in settings.hierarchy_levels.items()},
             "ai_capabilities_by_level": {
                 k: v.model_dump() for k, v in settings.ai_capabilities_by_level.items()
             },
@@ -347,9 +331,7 @@ def load_agent_config() -> dict:
             "query_restrictions": {
                 k: v.model_dump() for k, v in settings.query_restrictions.items()
             },
-            "escalation_matrix": {
-                k: v.model_dump() for k, v in settings.escalation_matrix.items()
-            },
+            "escalation_matrix": {k: v.model_dump() for k, v in settings.escalation_matrix.items()},
         }
     }
 
@@ -382,6 +364,7 @@ def get_role_name(role_id: int) -> str:
 # ==================== Geographic Level Backward Compatibility ====================
 # These functions maintain compatibility with code that imported from nivel_config.py
 
+
 def map_nivel_to_hierarchy(fk_nivel: int | None, orden: int | None = None) -> int:
     """
     Map nivel geográfico ID to hierarchy level (backward compatibility wrapper).
@@ -401,18 +384,14 @@ def get_nivel_name_by_hierarchy(hierarchy_level: int) -> str:
 
 
 def combine_hierarchy_levels(
-    role_level: int,
-    geographic_level: int | None,
-    strategy: str = "priority_geographic"
+    role_level: int, geographic_level: int | None, strategy: str = "priority_geographic"
 ) -> tuple[int, str]:
     """
     Combine hierarchy levels (backward compatibility wrapper).
 
     DEPRECATED: Import from rbac_config instead of nivel_config.
     """
-    return get_rbac_config().combine_hierarchy_levels(
-        role_level, geographic_level, strategy
-    )
+    return get_rbac_config().combine_hierarchy_levels(role_level, geographic_level, strategy)
 
 
 # Alias for backward compatibility with nivel_config.py

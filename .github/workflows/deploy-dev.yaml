@@ -16,50 +16,13 @@ jobs:
   # ========================================
   test:
     name: Lint & Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout código
-        uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v4
-        with:
-          version: "latest"
-
-      - name: Setup Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Instalar dependencias
-        run: uv sync --frozen --group dev
-
-      - name: Ruff lint
-        run: uv run ruff check app/ tests/ --output-format=github
-
-      - name: Ruff format check
-        run: uv run ruff format --check app/ tests/
-
-      - name: Ejecutar tests con pytest
-        env:
-          ENVIRONMENT: development
-          GOOGLE_CLOUD_PROJECT: test-project
-        run: |
-          uv run pytest tests/ \
-            --cov=app \
-            --cov-report=xml:coverage.xml \
-            --cov-report=term-missing \
-            -v
-
-      - name: Upload coverage artifact
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: coverage-report-dev
-          path: coverage.xml
-          retention-days: 7
+    uses: ./.github/workflows/shared-lint-and-test.yaml
+    with:
+      python-version: "3.11"
+      coverage-retention-days: 7
+      artifact-name: "coverage-report-dev"
+      environment-name: "development"
+      coverage-fail-under: 0
 
   # ========================================
   # JOB 2: BUILD & PUSH IMAGE

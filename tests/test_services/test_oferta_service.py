@@ -45,9 +45,7 @@ def mock_db():
 
 @patch("app.services.oferta_service.RBACFilter")
 @patch("app.services.oferta_service.OfertaRepository")
-async def test_get_ofertas_returns_list(
-    mock_repo_cls, mock_rbac_cls, mock_db, mock_rbac_filters
-):
+async def test_get_ofertas_returns_list(mock_repo_cls, mock_rbac_cls, mock_db, mock_rbac_filters):
     """Service should return OfertaListResponse with transformed data."""
     from app.services.oferta_service import OfertaService
 
@@ -58,9 +56,7 @@ async def test_get_ofertas_returns_list(
     mock_repo_cls.return_value = mock_repo
 
     mock_rbac = MagicMock()
-    mock_rbac.apply_to_ofertas_query = AsyncMock(
-        side_effect=lambda stmt: stmt
-    )
+    mock_rbac.apply_to_ofertas_query = AsyncMock(side_effect=lambda stmt: stmt)
     mock_rbac.get_filter_summary = MagicMock(
         return_value={
             "username": "test.user",
@@ -96,9 +92,7 @@ async def test_get_ofertas_applies_etapa_filter(
     mock_repo_cls.return_value = mock_repo
 
     mock_rbac = MagicMock()
-    mock_rbac.apply_to_ofertas_query = AsyncMock(
-        side_effect=lambda stmt: stmt
-    )
+    mock_rbac.apply_to_ofertas_query = AsyncMock(side_effect=lambda stmt: stmt)
     mock_rbac.get_filter_summary = MagicMock(
         return_value={
             "username": "test.user",
@@ -123,9 +117,7 @@ async def test_get_ofertas_applies_etapa_filter(
 
 @patch("app.services.oferta_service.RBACFilter")
 @patch("app.services.oferta_service.OfertaRepository")
-async def test_get_oferta_by_id_not_found(
-    mock_repo_cls, mock_rbac_cls, mock_db, mock_rbac_filters
-):
+async def test_get_oferta_by_id_not_found(mock_repo_cls, mock_rbac_cls, mock_db, mock_rbac_filters):
     """Service should return ErrorResponse when oferta not found."""
     from app.services.oferta_service import OfertaService
 
@@ -136,9 +128,7 @@ async def test_get_oferta_by_id_not_found(
     mock_repo_cls.return_value = mock_repo
 
     mock_rbac = MagicMock()
-    mock_rbac.apply_to_ofertas_query = AsyncMock(
-        side_effect=lambda stmt: stmt
-    )
+    mock_rbac.apply_to_ofertas_query = AsyncMock(side_effect=lambda stmt: stmt)
     mock_rbac_cls.return_value = mock_rbac
 
     service = OfertaService(mock_db, mock_rbac_filters)
@@ -155,9 +145,7 @@ async def test_get_oferta_by_id_not_found(
 
 @patch("app.services.oferta_service.RBACFilter")
 @patch("app.services.oferta_service.OfertaRepository")
-async def test_get_stats_empty(
-    mock_repo_cls, mock_rbac_cls, mock_db, mock_rbac_filters
-):
+async def test_get_stats_empty(mock_repo_cls, mock_rbac_cls, mock_db, mock_rbac_filters):
     """Stats should return 0 total when no ofertas exist."""
     from app.services.oferta_service import OfertaService
 
@@ -167,9 +155,7 @@ async def test_get_stats_empty(
     mock_repo_cls.return_value = mock_repo
 
     mock_rbac = MagicMock()
-    mock_rbac.apply_to_ofertas_query = AsyncMock(
-        side_effect=lambda stmt: stmt
-    )
+    mock_rbac.apply_to_ofertas_query = AsyncMock(side_effect=lambda stmt: stmt)
     mock_rbac.get_filter_summary = MagicMock(
         return_value={
             "username": "test.user",

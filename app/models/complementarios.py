@@ -44,7 +44,9 @@ class Sucursal(Base, StatusMixin):
     clave_externa: Mapped[str | None] = mapped_column(String(45))
 
     # Foreign Keys
-    fk_distribuidor: Mapped[int] = mapped_column(Integer, ForeignKey("distribuidor.pk_distribuidor"))
+    fk_distribuidor: Mapped[int] = mapped_column(
+        Integer, ForeignKey("distribuidor.pk_distribuidor")
+    )
     fk_entidad: Mapped[int | None] = mapped_column(Integer, ForeignKey("entidad.id_entidad"))
     fk_usuario: Mapped[int | None] = mapped_column(Integer, ForeignKey("usuario.pk_usuario"))
     fk_usuario_modificacion: Mapped[int | None] = mapped_column(Integer)
@@ -74,25 +76,17 @@ class Sucursal(Base, StatusMixin):
 
     # Many-to-One: Sucursal belongs to a distribuidor
     distribuidor: Mapped["Distribuidor | None"] = relationship(
-        "Distribuidor",
-        foreign_keys=[fk_distribuidor],
-        back_populates="sucursales",
-        lazy="noload"
+        "Distribuidor", foreign_keys=[fk_distribuidor], back_populates="sucursales", lazy="noload"
     )
 
     # One-to-Many: Branch can have multiple users assigned to it
     usuarios: Mapped[list["Usuario"]] = relationship(
-        "Usuario",
-        foreign_keys="Usuario.fk_sucursal",
-        back_populates="sucursal",
-        lazy="noload"
+        "Usuario", foreign_keys="Usuario.fk_sucursal", back_populates="sucursal", lazy="noload"
     )
 
     # Many-to-One: User who created/manages this branch
     usuario_creador: Mapped["Usuario | None"] = relationship(
-        "Usuario",
-        foreign_keys=[fk_usuario],
-        lazy="noload"
+        "Usuario", foreign_keys=[fk_usuario], lazy="noload"
     )
 
     def __repr__(self) -> str:
@@ -116,7 +110,9 @@ class Distribuidor(Base, StatusMixin):
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    pk_distribuidor: Mapped[int] = mapped_column("pk_distribuidor", Integer, primary_key=True, autoincrement=True)
+    pk_distribuidor: Mapped[int] = mapped_column(
+        "pk_distribuidor", Integer, primary_key=True, autoincrement=True
+    )
 
     # Business Information
     nombre_distribuidor: Mapped[str | None] = mapped_column("nombre", String(250))
@@ -139,15 +135,12 @@ class Distribuidor(Base, StatusMixin):
         "Sucursal",
         foreign_keys="Sucursal.fk_distribuidor",
         back_populates="distribuidor",
-        lazy="noload"
+        lazy="noload",
     )
 
     def __repr__(self) -> str:
         """String representation."""
-        return (
-            f"<Distribuidor(id={self.pk_distribuidor}, "
-            f"nombre='{self.nombre_distribuidor}')>"
-        )
+        return f"<Distribuidor(id={self.pk_distribuidor}, nombre='{self.nombre_distribuidor}')>"
 
 
 class PersonaAdicionales(Base):
@@ -162,9 +155,7 @@ class PersonaAdicionales(Base):
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    id_adicionales: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id_adicionales: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Key
     fk_persona: Mapped[int | None] = mapped_column(
