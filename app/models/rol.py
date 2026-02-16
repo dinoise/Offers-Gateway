@@ -9,16 +9,18 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, StatusMixin
 from app.core.config import settings
+from app.models.base import Base, StatusMixin
 
 # EtapasRolGenerico and EtapasRolVento only exist in development database
 _is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
+    from app.models.etapas_control import (
+        EtapasMotivos,
+        EtapasRol,
+    )
     from app.models.usuario import Usuario
-    from app.models.etapas_control import EtapasRol, EtapasRolGenerico, EtapasRolVento
-    from app.models.etapas_control import EtapasMotivos
 
 
 class Rol(Base, StatusMixin):
@@ -44,9 +46,7 @@ class Rol(Base, StatusMixin):
     # ==================== RELATIONSHIPS ====================
 
     # One-to-Many: Users with this role
-    usuarios: Mapped[list["Usuario"]] = relationship(
-        "Usuario", back_populates="rol", lazy="noload"
-    )
+    usuarios: Mapped[list["Usuario"]] = relationship("Usuario", back_populates="rol", lazy="noload")
 
     # One-to-Many: Workflow permissions
     etapas_rol: Mapped[list["EtapasRol"]] = relationship(
@@ -65,9 +65,5 @@ class Rol(Base, StatusMixin):
 
 # EtapasRolGenerico and EtapasRolVento relationships only in development
 if not _is_production:
-    Rol.etapas_rol_generico = relationship(
-        "EtapasRolGenerico", back_populates="rol", lazy="noload"
-    )
-    Rol.etapas_rol_vento = relationship(
-        "EtapasRolVento", back_populates="rol", lazy="noload"
-    )
+    Rol.etapas_rol_generico = relationship("EtapasRolGenerico", back_populates="rol", lazy="noload")
+    Rol.etapas_rol_vento = relationship("EtapasRolVento", back_populates="rol", lazy="noload")

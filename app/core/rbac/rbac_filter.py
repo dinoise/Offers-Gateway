@@ -5,28 +5,26 @@ Applies dynamic SQL filters based on user's role hierarchy without modifying the
 Includes dynamic role lookup from database when not provided in context.
 """
 
-import json
 import base64
-from datetime import datetime, timedelta
-from typing import Dict, Any, Optional, List
-from fastapi import Header, HTTPException, status, Depends
-from sqlalchemy import select, Select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql import and_, or_
+import json
+from typing import Any
 
-from app.core.config import settings
+from fastapi import Depends, Header, HTTPException, status
+from sqlalchemy import Select, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.database import get_db
 from app.core.logging import get_logger
 from app.core.rbac_config import RBACConfig, get_rbac_config
-from app.models import Oferta, Usuario, Sucursal, Distribuidor
+from app.models import Oferta, Sucursal, Usuario
 
 logger = get_logger(__name__)
 
 
 async def extract_rbac_filters(
     x_rbac_filters: str | None = Header(None, alias="X-RBAC-Filters"),
-    db: AsyncSession = Depends(get_db)
-) -> Dict[str, Any]:
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
     """
     Extract, decode, and VALIDATE RBAC filters against database.
 
@@ -55,7 +53,7 @@ async def extract_rbac_filters(
         logger.warning("Missing X-RBAC-Filters header")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing RBAC filters. Please ensure you're authenticated."
+            detail="Missing RBAC filters. Please ensure you're authenticated.",
         )
 
     try:
@@ -64,29 +62,29 @@ async def extract_rbac_filters(
 
         # Try UTF-8 first (most common)
         try:
-            filters_json = decoded_bytes.decode('utf-8')
+            filters_json = decoded_bytes.decode("utf-8")
         except UnicodeDecodeError as utf8_error:
             logger.warning(f"UTF-8 decode failed, trying latin-1: {utf8_error}")
             # Fallback to latin-1 (which accepts all bytes)
             try:
-                filters_json = decoded_bytes.decode('latin-1')
+                filters_json = decoded_bytes.decode("latin-1")
             except UnicodeDecodeError:
                 # Last resort: ignore errors
                 logger.error("All encoding attempts failed, using utf-8 with ignore")
-                filters_json = decoded_bytes.decode('utf-8', errors='ignore')
+                filters_json = decoded_bytes.decode("utf-8", errors="ignore")
 
         filters = json.loads(filters_json)
 
         # Step 2: Check if full response was sent instead of just data
-        if 'status' in filters and 'data' in filters:
+        if "status" in filters and "data" in filters:
             logger.warning(
                 "Received full response object in X-RBAC-Filters. "
                 "Extracting 'data' field. Please send only the data object."
             )
-            filters = filters['data']
+            filters = filters["data"]
 
         # Step 3: Validate required fields
-        username = filters.get('username')
+        username = filters.get("username")
         if not username:
             raise ValueError("Missing required field: username")
 
@@ -103,8 +101,7 @@ async def extract_rbac_filters(
         if not row:
             logger.error(f"SECURITY: Usuario '{username}' not found in database")
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Usuario '{username}' not found"
+                status_code=status.HTTP_404_NOT_FOUND, detail=f"Usuario '{username}' not found"
             )
 
         usuario, sucursal = row
@@ -117,7 +114,7 @@ async def extract_rbac_filters(
         verified_geo_scope = rbac_config.get_geographic_scope_level(role_ids)
 
         # Step 6: Security check - verify claimed level matches DB
-        claimed_level = filters.get('hierarchy_level')
+        claimed_level = filters.get("hierarchy_level")
         if claimed_level and claimed_level != verified_level:
             logger.warning(
                 f"SECURITY ALERT: Level mismatch for {username}. "
@@ -127,14 +124,14 @@ async def extract_rbac_filters(
 
         # Step 7: Return VALIDATED context (always use DB values)
         validated_filters = {
-            'username': username,
-            'user_pk': usuario.pk_usuario,
-            'hierarchy_level': verified_level,  # Always from DB
-            'data_scope': verified_scope,
-            'geographic_scope': verified_geo_scope,
-            'role_ids': role_ids,
-            'sucursal_id': usuario.fk_sucursal,
-            'distribuidor_id': sucursal.fk_distribuidor if sucursal else None,
+            "username": username,
+            "user_pk": usuario.pk_usuario,
+            "hierarchy_level": verified_level,  # Always from DB
+            "data_scope": verified_scope,
+            "geographic_scope": verified_geo_scope,
+            "role_ids": role_ids,
+            "sucursal_id": usuario.fk_sucursal,
+            "distribuidor_id": sucursal.fk_distribuidor if sucursal else None,
         }
 
         logger.info(
@@ -150,8 +147,7 @@ async def extract_rbac_filters(
     except Exception as e:
         logger.error(f"Failed to validate RBAC filters: {e}")
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Invalid RBAC filters: {str(e)}"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid RBAC filters: {str(e)}"
         )
 
 
@@ -165,9 +161,9 @@ class RBACFilter:
 
     def __init__(
         self,
-        rbac_context: Dict[str, Any],
-        db: Optional[AsyncSession] = None,
-        rbac_config: Optional[RBACConfig] = None
+        rbac_context: dict[str, Any],
+        db: AsyncSession | None = None,
+        rbac_config: RBACConfig | None = None,
     ):
         """
         Initialize RBAC filter.
@@ -179,16 +175,16 @@ class RBACFilter:
         """
         self.db = db
         self.rbac_config = rbac_config or get_rbac_config()
-        self.username = rbac_context.get('username')
-        self.hierarchy_level = rbac_context.get('hierarchy_level')
-        self.data_scope = rbac_context.get('data_scope')
-        self.geographic_scope = rbac_context.get('geographic_scope')
-        self.role_ids = rbac_context.get('role_ids', [])
+        self.username = rbac_context.get("username")
+        self.hierarchy_level = rbac_context.get("hierarchy_level")
+        self.data_scope = rbac_context.get("data_scope")
+        self.geographic_scope = rbac_context.get("geographic_scope")
+        self.role_ids = rbac_context.get("role_ids", [])
 
         # Use values from context if provided, otherwise will be loaded from DB
-        self.user_pk: Optional[int] = rbac_context.get('user_pk')
-        self.sucursal_id: Optional[int] = rbac_context.get('sucursal_id')
-        self.distribuidor_id: Optional[int] = rbac_context.get('distribuidor_id')
+        self.user_pk: int | None = rbac_context.get("user_pk")
+        self.sucursal_id: int | None = rbac_context.get("sucursal_id")
+        self.distribuidor_id: int | None = rbac_context.get("distribuidor_id")
 
         logger.debug(
             f"RBACFilter initialized: username={self.username}, "
@@ -313,12 +309,10 @@ class RBACFilter:
 
         # Filter by distribuidor through sucursal
         # Oferta → Usuario (creator) → Sucursal → Distribuidor
-        stmt = stmt.outerjoin(
-            Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario
-        ).outerjoin(
-            Sucursal, Usuario.fk_sucursal == Sucursal.pk_sucursal
-        ).where(
-            Sucursal.fk_distribuidor == self.distribuidor_id
+        stmt = (
+            stmt.outerjoin(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario)
+            .outerjoin(Sucursal, Usuario.fk_sucursal == Sucursal.pk_sucursal)
+            .where(Sucursal.fk_distribuidor == self.distribuidor_id)
         )
 
         logger.info(f"✅ Regional filter applied for distribuidor_id={self.distribuidor_id}")
@@ -337,9 +331,7 @@ class RBACFilter:
 
         # Filter by sucursal through usuario
         # Oferta → Usuario (creator) → Sucursal
-        stmt = stmt.outerjoin(
-            Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario
-        ).where(
+        stmt = stmt.outerjoin(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario).where(
             Usuario.fk_sucursal == self.sucursal_id
         )
 
@@ -360,9 +352,7 @@ class RBACFilter:
             logger.warning("No sucursal_id found, falling back to personal filter")
             return self._apply_personal_filter(stmt)
 
-        stmt = stmt.outerjoin(
-            Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario
-        ).where(
+        stmt = stmt.outerjoin(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario).where(
             Usuario.fk_sucursal == self.sucursal_id
         )
 
@@ -381,16 +371,14 @@ class RBACFilter:
         else:
             # Fallback to subquery (less efficient but works without DB session)
             user_subq = (
-                select(Usuario.pk_usuario)
-                .where(Usuario.usuario == self.username)
-                .scalar_subquery()
+                select(Usuario.pk_usuario).where(Usuario.usuario == self.username).scalar_subquery()
             )
             stmt = stmt.where(Oferta.fk_usuario_creacion == user_subq)
 
         logger.info(f"✅ Personal filter applied for username={self.username}")
         return stmt
 
-    def get_filter_summary(self) -> Dict[str, Any]:
+    def get_filter_summary(self) -> dict[str, Any]:
         """
         Get summary of applied filters for logging/auditing.
 
@@ -398,14 +386,14 @@ class RBACFilter:
             Dict with filter summary
         """
         return {
-            'username': self.username,
-            'hierarchy_level': self.hierarchy_level,
-            'data_scope': self.data_scope,
-            'geographic_scope': self.geographic_scope,
-            'filter_type': self._get_filter_type_name(),
-            'user_pk': self.user_pk,
-            'sucursal_id': self.sucursal_id,
-            'distribuidor_id': self.distribuidor_id,
+            "username": self.username,
+            "hierarchy_level": self.hierarchy_level,
+            "data_scope": self.data_scope,
+            "geographic_scope": self.geographic_scope,
+            "filter_type": self._get_filter_type_name(),
+            "user_pk": self.user_pk,
+            "sucursal_id": self.sucursal_id,
+            "distribuidor_id": self.distribuidor_id,
         }
 
     def _get_filter_type_name(self) -> str:

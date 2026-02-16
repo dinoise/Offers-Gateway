@@ -7,13 +7,13 @@ Models related to person (customer/client) information.
 from datetime import date
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Column, Integer, String, Date
+from sqlalchemy import BigInteger, Date, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, StatusMixin
 
 if TYPE_CHECKING:
-    from app.models.oferta import Oferta
+    from app.models.bitacoras import PersonaBitacora
     from app.models.complementarios import (
         PersonaAdicionales,
         PersonaBuro,
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
         PersonaQuash,
     )
     from app.models.documentos import PersonaDocumentos
-    from app.models.bitacoras import PersonaBitacora
+    from app.models.oferta import Oferta
 
 
 class Persona(Base, StatusMixin):
@@ -35,9 +35,7 @@ class Persona(Base, StatusMixin):
     __tablename__ = "persona"
 
     # Primary Key
-    id_persona: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True, autoincrement=True
-    )
+    id_persona: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
 
     # Personal Information
     primer_nombre: Mapped[str | None] = mapped_column(String(255))

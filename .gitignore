@@ -90,6 +90,7 @@ api_keys.txt
 # Testing
 .pytest_cache/
 .coverage
+coverage.xml
 htmlcov/
 *.cover
 

@@ -7,7 +7,7 @@ These tables define the geographic/organizational structure of the company.
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, String, ForeignKey
+from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, StatusMixin
@@ -28,9 +28,7 @@ class Divisional(Base, StatusMixin):
     __table_args__ = {"mysql_charset": "latin1"}
 
     # Primary Key
-    id_divisional: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id_divisional: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Division Information
     nombre: Mapped[str | None] = mapped_column(String(100))
@@ -42,9 +40,7 @@ class Divisional(Base, StatusMixin):
 
     # One-to-Many: Divisional has multiple regionales
     regionales: Mapped[list["Regional"]] = relationship(
-        "Regional",
-        back_populates="divisional",
-        lazy="noload"
+        "Regional", back_populates="divisional", lazy="noload"
     )
 
     # One-to-Many: Divisional can have multiple user assignments
@@ -52,14 +48,13 @@ class Divisional(Base, StatusMixin):
         "UsuarioNivel",
         foreign_keys="UsuarioNivel.fk_divisional",
         back_populates="divisional",
-        lazy="noload"
+        lazy="noload",
     )
 
     def __repr__(self) -> str:
         """String representation."""
         return (
-            f"<Divisional(id={self.id_divisional}, "
-            f"nombre='{self.nombre}', clave='{self.clave}')>"
+            f"<Divisional(id={self.id_divisional}, nombre='{self.nombre}', clave='{self.clave}')>"
         )
 
 
@@ -75,9 +70,7 @@ class Regional(Base, StatusMixin):
     __table_args__ = {"mysql_charset": "latin1"}
 
     # Primary Key
-    id_regional: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id_regional: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Regional Information
     nombre: Mapped[str | None] = mapped_column(String(100))
@@ -85,9 +78,7 @@ class Regional(Base, StatusMixin):
 
     # Foreign Keys
     fk_divisional: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("divisional.id_divisional", name="regional_ibfk_1"),
-        index=True
+        Integer, ForeignKey("divisional.id_divisional", name="regional_ibfk_1"), index=True
     )
 
     # estatus from StatusMixin
@@ -96,9 +87,7 @@ class Regional(Base, StatusMixin):
 
     # Many-to-One: Regional belongs to a divisional
     divisional: Mapped["Divisional | None"] = relationship(
-        "Divisional",
-        back_populates="regionales",
-        lazy="noload"
+        "Divisional", back_populates="regionales", lazy="noload"
     )
 
     # One-to-Many: Regional can have multiple user assignments
@@ -106,7 +95,7 @@ class Regional(Base, StatusMixin):
         "UsuarioNivel",
         foreign_keys="UsuarioNivel.fk_regional",
         back_populates="regional",
-        lazy="noload"
+        lazy="noload",
     )
 
     def __repr__(self) -> str:

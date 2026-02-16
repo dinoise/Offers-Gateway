@@ -4,21 +4,20 @@ Document models.
 Models for managing documents associated with offers and persons.
 """
 
-from datetime import datetime, date
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    Integer,
     BigInteger,
-    String,
     Date,
     DateTime,
     ForeignKey,
-    Text,
+    Integer,
+    String,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin, UserTrackingMixin
+from app.models.base import Base
 
 if TYPE_CHECKING:
     from app.models.oferta import Oferta
@@ -37,9 +36,7 @@ class OfertaDocumentos(Base):
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    pk_oferta_documentos: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    pk_oferta_documentos: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Keys
     fk_oferta: Mapped[int | None] = mapped_column(
@@ -82,9 +79,7 @@ class PersonaDocumentos(Base):
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    id_documento: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id_documento: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Keys
     fk_persona: Mapped[int | None] = mapped_column(

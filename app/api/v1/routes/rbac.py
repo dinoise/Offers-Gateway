@@ -9,8 +9,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.schemas.rbac import AccessValidationResponse, RBACContextResponse
 from app.services.rbac_service import RBACService
-from app.schemas.rbac import RBACContextResponse, AccessValidationResponse
 
 router = APIRouter(prefix="/rbac", tags=["RBAC"])
 
@@ -34,7 +34,7 @@ def get_rbac_service(db: AsyncSession = Depends(get_db)) -> RBACService:
     responses={
         200: {"description": "RBAC context retrieved successfully"},
         404: {"description": "User not found"},
-        500: {"description": "Internal server error"}
+        500: {"description": "Internal server error"},
     },
     summary="Get RBAC Context",
     description="""
@@ -46,11 +46,10 @@ def get_rbac_service(db: AsyncSession = Depends(get_db)) -> RBACService:
     - Sucursal and distribuidor assignments
 
     The context can be used to build X-RBAC-Filters headers for subsequent requests.
-    """
+    """,
 )
 async def get_user_rbac_context(
-    username: str,
-    service: RBACService = Depends(get_rbac_service)
+    username: str, service: RBACService = Depends(get_rbac_service)
 ) -> RBACContextResponse:
     """
     Get complete RBAC context for a username.
@@ -74,7 +73,7 @@ async def get_user_rbac_context(
     responses={
         200: {"description": "Access validation completed"},
         404: {"description": "User not found"},
-        500: {"description": "Internal server error"}
+        500: {"description": "Internal server error"},
     },
     summary="Validate User Access",
     description="""
@@ -89,12 +88,10 @@ async def get_user_rbac_context(
     - financial_data: Strategic financial information
     - sensitive_metrics: Performance and operational metrics
     - analytical_tools: Data analysis and reporting tools
-    """
+    """,
 )
 async def validate_user_access(
-    username: str,
-    resource_type: str = "ofertas",
-    service: RBACService = Depends(get_rbac_service)
+    username: str, resource_type: str = "ofertas", service: RBACService = Depends(get_rbac_service)
 ) -> AccessValidationResponse:
     """
     Validate if user has access to a specific resource type.

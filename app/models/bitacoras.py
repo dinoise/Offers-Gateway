@@ -8,22 +8,20 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    Integer,
     BigInteger,
-    String,
     DateTime,
     ForeignKey,
-    Text,
+    Integer,
+    String,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin, UserTrackingMixin
+from app.models.base import Base
 
 if TYPE_CHECKING:
     from app.models.oferta import Oferta
     from app.models.persona import Persona
     from app.models.usuario import Usuario
-    from app.models.catalogos import Etapas
 
 
 class OfertaBitacora(Base):
@@ -38,9 +36,7 @@ class OfertaBitacora(Base):
     __table_args__ = {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"}
 
     # Primary Key
-    pk_bitacora: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    pk_bitacora: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Keys
     fk_oferta: Mapped[int | None] = mapped_column(
@@ -93,9 +89,7 @@ class BitacoraUsuarioEtapa(Base):
     __table_args__ = {"mysql_charset": "latin1"}
 
     # Primary Key
-    id: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Keys
     fk_oferta: Mapped[int] = mapped_column(
@@ -165,9 +159,7 @@ class BitacoraEstatusEtapa(Base):
     __table_args__ = {"mysql_charset": "latin1"}
 
     # Primary Key
-    id: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Keys
     fk_estatus_etapa: Mapped[int] = mapped_column(
@@ -215,9 +207,7 @@ class PersonaBitacora(Base):
     __table_args__ = {"mysql_charset": "latin1", "mysql_collate": "latin1_bin"}
 
     # Primary Key
-    id_persona_bitacora: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id_persona_bitacora: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Foreign Keys
     fk_persona: Mapped[int | None] = mapped_column(

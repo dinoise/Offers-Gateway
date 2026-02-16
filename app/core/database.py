@@ -11,21 +11,21 @@ Usage:
         return result.scalars().all()
 """
 
-from typing import AsyncGenerator
-
 import os
+from collections.abc import AsyncGenerator
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
-    create_async_engine,
     AsyncSession,
     async_sessionmaker,
+    create_async_engine,
 )
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.pool import AsyncAdaptedQueuePool, NullPool
 
 from app.core.config import settings
-from app.core.secrets import get_secrets
 from app.core.logging import get_logger
+from app.core.secrets import get_secrets
 
 logger = get_logger(__name__)
 
@@ -56,12 +56,21 @@ try:
         f"📊 Database URL constructed: "
         f"mysql+aiomysql://{mysql_user}:***@{mysql_host}:{mysql_port}/{mysql_database}"
     )
-    logger.info(f"📊 Pool config: size={settings.db_pool_size}, max_overflow={settings.db_max_overflow}")
+    logger.info(
+        f"📊 Pool config: size={settings.db_pool_size}, max_overflow={settings.db_max_overflow}"
+    )
 
 except ValueError as e:
     import os
+
     env = os.getenv("ENVIRONMENT", "dev").lower()
-    env_map = {"local": "dev", "development": "dev", "staging": "staging", "production": "prod", "prod": "prod"}
+    env_map = {
+        "local": "dev",
+        "development": "dev",
+        "staging": "staging",
+        "production": "prod",
+        "prod": "prod",
+    }
     env = env_map.get(env, env)
 
     logger.error(f"❌ Failed to load database configuration from Secret Manager: {e}")
@@ -75,12 +84,24 @@ except ValueError as e:
     logger.error(f"     - maxikash-apification-{env}-mysql-charset")
     logger.error("")
     logger.error("   Create secrets with:")
-    logger.error(f"     echo -n 'maxikash_user' | gcloud secrets create maxikash-apification-{env}-mysql-user --data-file=-")
-    logger.error(f"     echo -n 'password' | gcloud secrets create maxikash-apification-{env}-mysql-password --data-file=-")
-    logger.error(f"     echo -n 'localhost' | gcloud secrets create maxikash-apification-{env}-mysql-host --data-file=-")
-    logger.error(f"     echo -n '3306' | gcloud secrets create maxikash-apification-{env}-mysql-port --data-file=-")
-    logger.error(f"     echo -n 'maxikash_apification' | gcloud secrets create maxikash-apification-{env}-mysql-database --data-file=-")
-    logger.error(f"     echo -n 'utf8mb4' | gcloud secrets create maxikash-apification-{env}-mysql-charset --data-file=-")
+    logger.error(
+        f"     echo -n 'maxikash_user' | gcloud secrets create maxikash-apification-{env}-mysql-user --data-file=-"
+    )
+    logger.error(
+        f"     echo -n 'password' | gcloud secrets create maxikash-apification-{env}-mysql-password --data-file=-"
+    )
+    logger.error(
+        f"     echo -n 'localhost' | gcloud secrets create maxikash-apification-{env}-mysql-host --data-file=-"
+    )
+    logger.error(
+        f"     echo -n '3306' | gcloud secrets create maxikash-apification-{env}-mysql-port --data-file=-"
+    )
+    logger.error(
+        f"     echo -n 'maxikash_apification' | gcloud secrets create maxikash-apification-{env}-mysql-database --data-file=-"
+    )
+    logger.error(
+        f"     echo -n 'utf8mb4' | gcloud secrets create maxikash-apification-{env}-mysql-charset --data-file=-"
+    )
     raise
 
 # Declarative base for models

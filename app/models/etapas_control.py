@@ -6,11 +6,11 @@ Models for controlling stage transitions and permissions by role.
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, ForeignKey
+from sqlalchemy import ForeignKey, Integer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base
 from app.core.config import settings
+from app.models.base import Base
 
 # EtapasRolGenerico and EtapasRolVento only exist in development database
 _is_production = settings.environment.lower() in ("production", "prod")
@@ -71,6 +71,7 @@ class EtapasRol(Base):
 
 # EtapasRolGenerico and EtapasRolVento only exist in development database
 if not _is_production:
+
     class EtapasRolGenerico(Base):
         """
         Generic stage transitions for roles.

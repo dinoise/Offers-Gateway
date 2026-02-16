@@ -5,23 +5,24 @@ Models for nivel (hierarchy levels), entidad (geographic entities),
 and usuario_nivel (user-entity assignments).
 """
 
-from typing import TYPE_CHECKING, Optional
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Integer, String, DateTime, ForeignKey
+from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base
 from app.core.config import settings
+from app.models.base import Base
 
 # Check if running in production
 _is_production = settings.environment.lower() in ("production", "prod")
 
 if TYPE_CHECKING:
-    from app.models.usuario import Usuario
     from app.models.complementarios import Distribuidor
+    from app.models.usuario import Usuario
+
     if _is_production:
-        from app.models.geograficos import Regional, Divisional
+        pass
 
 
 class Nivel(Base):
@@ -86,9 +87,7 @@ class Entidad(Base):
     # ==================== RELATIONSHIPS ====================
 
     # Many-to-One: Entity belongs to a nivel
-    nivel: Mapped["Nivel | None"] = relationship(
-        "Nivel", back_populates="entidades", lazy="noload"
-    )
+    nivel: Mapped["Nivel | None"] = relationship("Nivel", back_populates="entidades", lazy="noload")
 
     # Self-referencing: Parent entity
     parent: Mapped["Entidad | None"] = relationship(
@@ -96,14 +95,12 @@ class Entidad(Base):
         remote_side=[id_entidad],
         foreign_keys=[fk_entidad],
         back_populates="children",
-        lazy="noload"
+        lazy="noload",
     )
 
     # Self-referencing: Child entities
     children: Mapped[list["Entidad"]] = relationship(
-        "Entidad",
-        back_populates="parent",
-        lazy="noload"
+        "Entidad", back_populates="parent", lazy="noload"
     )
 
     # One-to-Many: Entity has multiple user assignments
@@ -134,9 +131,7 @@ class UsuarioNivel(Base):
     __table_args__ = {"mysql_charset": "latin1"}
 
     # Primary Key
-    id_usuario_nivel: Mapped[int] = mapped_column(
-        Integer, primary_key=True, autoincrement=True
-    )
+    id_usuario_nivel: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     # Assignment Information
     nombre: Mapped[str | None] = mapped_column(String(50))
@@ -144,29 +139,19 @@ class UsuarioNivel(Base):
 
     # Foreign Keys (common to all environments)
     fk_distribuidor: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("distribuidor.pk_distribuidor", name="usuario_nivel_ibfk_4"),
-        index=True
+        Integer, ForeignKey("distribuidor.pk_distribuidor", name="usuario_nivel_ibfk_4"), index=True
     )
     fk_usuario: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("usuario.pk_usuario", name="usuario_nivel_ibfk_1"),
-        index=True
+        Integer, ForeignKey("usuario.pk_usuario", name="usuario_nivel_ibfk_1"), index=True
     )
     fk_entidad: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("entidad.id_entidad", name="usuario_nivel_ibfk_7"),
-        index=True
+        Integer, ForeignKey("entidad.id_entidad", name="usuario_nivel_ibfk_7"), index=True
     )
     fk_usuario_creacion: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("usuario.pk_usuario", name="usuario_nivel_ibfk_5"),
-        index=True
+        Integer, ForeignKey("usuario.pk_usuario", name="usuario_nivel_ibfk_5"), index=True
     )
     fk_usuario_modifica: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("usuario.pk_usuario", name="usuario_nivel_ibfk_6"),
-        index=True
+        Integer, ForeignKey("usuario.pk_usuario", name="usuario_nivel_ibfk_6"), index=True
     )
 
     # Timestamps
@@ -177,10 +162,7 @@ class UsuarioNivel(Base):
 
     # Many-to-One: Assignment belongs to a user
     usuario: Mapped["Usuario | None"] = relationship(
-        "Usuario",
-        foreign_keys=[fk_usuario],
-        back_populates="niveles_asignados",
-        lazy="noload"
+        "Usuario", foreign_keys=[fk_usuario], back_populates="niveles_asignados", lazy="noload"
     )
 
     # Many-to-One: Assignment belongs to an entity
@@ -208,14 +190,10 @@ class UsuarioNivel(Base):
 if _is_production:
     # Add FK columns for regional/divisional
     UsuarioNivel.fk_regional = mapped_column(
-        Integer,
-        ForeignKey("regional.id_regional", name="usuario_nivel_ibfk_2"),
-        index=True
+        Integer, ForeignKey("regional.id_regional", name="usuario_nivel_ibfk_2"), index=True
     )
     UsuarioNivel.fk_divisional = mapped_column(
-        Integer,
-        ForeignKey("divisional.id_divisional", name="usuario_nivel_ibfk_3"),
-        index=True
+        Integer, ForeignKey("divisional.id_divisional", name="usuario_nivel_ibfk_3"), index=True
     )
 
     # Add relationships
@@ -223,11 +201,11 @@ if _is_production:
         "Regional",
         foreign_keys=[UsuarioNivel.fk_regional],
         back_populates="usuarios_asignados",
-        lazy="noload"
+        lazy="noload",
     )
     UsuarioNivel.divisional = relationship(
         "Divisional",
         foreign_keys=[UsuarioNivel.fk_divisional],
         back_populates="usuarios_asignados",
-        lazy="noload"
+        lazy="noload",
     )

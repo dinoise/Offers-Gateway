@@ -4,14 +4,15 @@ RBAC Repository - Data Access Layer.
 Handles all database queries for RBAC-related operations.
 """
 
-from typing import Optional, Tuple, Any
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Any
+
 from sqlalchemy import Result, Row, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
-from app.models import Usuario, Sucursal, UsuarioNivel, Entidad, Nivel, Regional, Divisional, Rol
-from app.core.logging import get_logger
 from app.core.config import settings
+from app.core.logging import get_logger
+from app.models import Divisional, Entidad, Nivel, Regional, Rol, Sucursal, Usuario, UsuarioNivel
 
 logger = get_logger(__name__)
 
@@ -33,7 +34,7 @@ class RBACRepository:
 
     async def get_user_with_sucursal_and_rol(
         self, username: str
-    ) -> Optional[Row[Tuple[Usuario, Sucursal, Rol]]]:
+    ) -> Row[tuple[Usuario, Sucursal, Rol]] | None:
         """
         Get user with their sucursal and rol information.
 
@@ -51,8 +52,8 @@ class RBACRepository:
             .where(Usuario.usuario == username)
         )
 
-        result: Result[Tuple[Usuario, Sucursal, Rol]] = await self.db.execute(stmt)
-        row: Row[Tuple[Usuario, Sucursal, Rol]] | None = result.first()
+        result: Result[tuple[Usuario, Sucursal, Rol]] = await self.db.execute(stmt)
+        row: Row[tuple[Usuario, Sucursal, Rol]] | None = result.first()
 
         if not row:
             logger.warning(f"Usuario '{username}' not found in database")
@@ -62,7 +63,7 @@ class RBACRepository:
         logger.debug(f"Retrieved user '{username}' with sucursal and rol='{rol_name}'")
         return row
 
-    async def get_user_with_sucursal(self, username: str) -> Optional[Row[Tuple[Usuario, Sucursal]]]:
+    async def get_user_with_sucursal(self, username: str) -> Row[tuple[Usuario, Sucursal]] | None:
         """
         Get user with their sucursal information (legacy, use get_user_with_sucursal_and_rol).
 
@@ -78,8 +79,8 @@ class RBACRepository:
             .where(Usuario.usuario == username)
         )
 
-        result: Result[Tuple[Usuario, Sucursal]] = await self.db.execute(stmt)
-        row: Row[Tuple[Usuario, Sucursal]] | None = result.first()
+        result: Result[tuple[Usuario, Sucursal]] = await self.db.execute(stmt)
+        row: Row[tuple[Usuario, Sucursal]] | None = result.first()
 
         if not row:
             logger.warning(f"Usuario '{username}' not found in database")
@@ -88,7 +89,7 @@ class RBACRepository:
         logger.debug(f"Retrieved user '{username}' with sucursal info")
         return row
 
-    async def get_user_role(self, username: str) -> Optional[int]:
+    async def get_user_role(self, username: str) -> int | None:
         """
         Get user's role ID.
 
@@ -132,7 +133,7 @@ class RBACRepository:
         """
         return stmt.where(Usuario.usuario == username)
 
-    async def get_usuario_nivel(self, user_pk: int) -> Optional[Row[Any]]:
+    async def get_usuario_nivel(self, user_pk: int) -> Row[Any] | None:
         """
         Get active geographic level assignment for a user.
 
@@ -216,8 +217,6 @@ class RBACRepository:
             grandchildren = await self.get_child_entities(child_id)
             all_descendants.extend(grandchildren)
 
-        logger.debug(
-            f"Found {len(all_descendants)} descendant entities for parent {parent_id}"
-        )
+        logger.debug(f"Found {len(all_descendants)} descendant entities for parent {parent_id}")
 
         return all_descendants

@@ -5,9 +5,8 @@ Provides reusable base classes and mixins for common patterns across models.
 """
 
 from datetime import datetime
-from typing import Any
 
-from sqlalchemy import Integer, DateTime
+from sqlalchemy import DateTime, Integer
 from sqlalchemy.ext.declarative import declared_attr
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -35,9 +34,7 @@ class TimestampMixin:
     @declared_attr.directive
     def fecha_modificacion(cls) -> Mapped[datetime | None]:
         """Last modification timestamp."""
-        return mapped_column(
-            DateTime, default=datetime.now, onupdate=datetime.now, nullable=True
-        )
+        return mapped_column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=True)
 
 
 class StatusMixin:

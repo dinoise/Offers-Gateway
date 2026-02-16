@@ -4,30 +4,30 @@ Oferta Service - Business Logic Layer.
 Handles business logic for Oferta operations including RBAC enforcement.
 """
 
-from typing import List, Optional
 from datetime import datetime
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, or_
-from sqlalchemy.sql import Select
-from fastapi import HTTPException
 
-from app.repositories import OfertaRepository
-from app.core.rbac import RBACFilter
+from fastapi import HTTPException
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
+
 from app.core.logging import get_logger
+from app.core.rbac import RBACFilter
 from app.models import Oferta
-from app.models.usuario import Usuario
-from app.models.complementarios import Sucursal, Distribuidor
+from app.models.complementarios import Distribuidor, Sucursal
 from app.models.persona import Persona
+from app.models.usuario import Usuario
+from app.repositories import OfertaRepository
+from app.schemas.base import ErrorResponse, RBACFiltersInfo
 from app.schemas.oferta import (
-    OfertaSummary,
     OfertaDetail,
-    OfertaListResponse,
     OfertaDetailResponse,
+    OfertaListResponse,
     OfertaStatsResponse,
+    OfertaSummary,
     ReembolsoPendienteItem,
     ReembolsoPendienteResponse,
 )
-from app.schemas.base import RBACFiltersInfo, ErrorResponse
 
 logger = get_logger(__name__)
 
@@ -48,21 +48,21 @@ class OfertaService:
         self.rbac = RBACFilter(rbac_filters, db=db)  # Pass db session for dynamic lookup
         self.repository = OfertaRepository(db)
 
-        self.username = rbac_filters.get('username', 'unknown')
-        self.hierarchy_level = rbac_filters.get('hierarchy_level', 9)
+        self.username = rbac_filters.get("username", "unknown")
+        self.hierarchy_level = rbac_filters.get("hierarchy_level", 9)
 
     async def get_ofertas(
         self,
-        etapa: Optional[str] = None,
-        sucursal_nombre: Optional[str] = None,
-        cliente_nombre: Optional[str] = None,
-        distribuidor_nombre: Optional[str] = None,
-        fecha_desde: Optional[str] = None,
-        fecha_hasta: Optional[str] = None,
-        monto_min: Optional[float] = None,
-        monto_max: Optional[float] = None,
+        etapa: str | None = None,
+        sucursal_nombre: str | None = None,
+        cliente_nombre: str | None = None,
+        distribuidor_nombre: str | None = None,
+        fecha_desde: str | None = None,
+        fecha_hasta: str | None = None,
+        monto_min: float | None = None,
+        monto_max: float | None = None,
         limit: int = 50,
-        offset: int = 0
+        offset: int = 0,
     ) -> OfertaListResponse:
         """
         Get ofertas with dynamic filtering and RBAC.
@@ -139,10 +139,7 @@ class OfertaService:
         rbac_info = RBACFiltersInfo(**self.rbac.get_filter_summary())
 
         return OfertaListResponse(
-            status="success",
-            count=len(ofertas_data),
-            data=ofertas_data,
-            filters_applied=rbac_info
+            status="success", count=len(ofertas_data), data=ofertas_data, filters_applied=rbac_info
         )
 
     async def get_oferta_by_id(self, id_oferta: int) -> OfertaDetailResponse | ErrorResponse:
@@ -155,7 +152,9 @@ class OfertaService:
         Returns:
             OfertaDetailResponse with validated data or ErrorResponse
         """
-        logger.info(f"Getting oferta {id_oferta}: user={self.username}, level={self.hierarchy_level}")
+        logger.info(
+            f"Getting oferta {id_oferta}: user={self.username}, level={self.hierarchy_level}"
+        )
 
         # Build query
         stmt = self.repository.build_base_query()
@@ -170,8 +169,7 @@ class OfertaService:
         if not oferta:
             logger.warning(f"❌ Oferta {id_oferta} not found or access denied for {self.username}")
             return ErrorResponse(
-                status="error",
-                message="Oferta no encontrada o no tienes permiso para verla"
+                status="error", message="Oferta no encontrada o no tienes permiso para verla"
             )
 
         logger.info(f"✅ Oferta {id_oferta} returned for {self.username}")
@@ -179,10 +177,7 @@ class OfertaService:
         # Transform to Pydantic model with user-friendly data
         oferta_data = self._transform_oferta_detail(oferta)
 
-        return OfertaDetailResponse(
-            status="success",
-            data=oferta_data
-        )
+        return OfertaDetailResponse(status="success", data=oferta_data)
 
     async def get_ofertas_stats_by_etapa(self) -> OfertaStatsResponse:
         """
@@ -203,25 +198,22 @@ class OfertaService:
         stats = await self.repository.get_stats_by_etapa(stmt)
 
         # Transform results
-        stats_dict = {row.etapa or 'Sin etapa': row.count for row in stats}
+        stats_dict = {row.etapa or "Sin etapa": row.count for row in stats}
         total = sum(stats_dict.values())
 
-        logger.info(f"✅ Stats returned for {self.username}: {total} ofertas across {len(stats_dict)} etapas")
+        logger.info(
+            f"✅ Stats returned for {self.username}: {total} ofertas across {len(stats_dict)} etapas"
+        )
 
         # Build RBAC filters info
         rbac_info = RBACFiltersInfo(**self.rbac.get_filter_summary())
 
         return OfertaStatsResponse(
-            status="success",
-            stats=stats_dict,
-            total=total,
-            filters_applied=rbac_info
+            status="success", stats=stats_dict, total=total, filters_applied=rbac_info
         )
 
     async def get_reembolsos_pendientes(
-        self,
-        limit: int = 10,
-        offset: int = 0
+        self, limit: int = 10, offset: int = 0
     ) -> ReembolsoPendienteResponse:
         """
         Get ofertas pending reimbursement with totals.
@@ -275,7 +267,7 @@ class OfertaService:
             limit=limit,
             offset=offset,
             ofertas=ofertas_data,
-            filters_applied=rbac_info
+            filters_applied=rbac_info,
         )
 
     def _transform_reembolso_item(self, oferta: Oferta) -> ReembolsoPendienteItem:
@@ -294,7 +286,7 @@ class OfertaService:
                 oferta.persona.primer_nombre,
                 oferta.persona.segundo_nombre,
                 oferta.persona.apellido_paterno,
-                oferta.persona.apellido_materno
+                oferta.persona.apellido_materno,
             ]
             cliente_nombre = " ".join(p for p in nombre_parts if p)
 
@@ -329,31 +321,26 @@ class OfertaService:
         if self.hierarchy_level >= 5:
             raise HTTPException(
                 status_code=403,
-                detail="Access denied: Only directors and regional managers can filter by sucursal"
+                detail="Access denied: Only directors and regional managers can filter by sucursal",
             )
 
         # Buscar sucursal (fuzzy match)
         sucursal_query = (
-            select(Sucursal)
-            .where(Sucursal.nombre_sucursal.ilike(f"%{sucursal_nombre}%"))
-            .limit(1)
+            select(Sucursal).where(Sucursal.nombre_sucursal.ilike(f"%{sucursal_nombre}%")).limit(1)
         )
         result = await self.db.execute(sucursal_query)
         sucursal = result.scalar_one_or_none()
 
         if not sucursal:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Sucursal '{sucursal_nombre}' not found"
-            )
+            raise HTTPException(status_code=404, detail=f"Sucursal '{sucursal_nombre}' not found")
 
         # Para nivel 3-4: validar que pertenece a su distribuidor
         if self.hierarchy_level in [3, 4]:
-            distribuidor_id = self.rbac_filters.get('distribuidor_id')
+            distribuidor_id = self.rbac_filters.get("distribuidor_id")
             if sucursal.fk_distribuidor != distribuidor_id:
                 raise HTTPException(
                     status_code=403,
-                    detail=f"Access denied: Sucursal '{sucursal.nombre_sucursal}' is not in your region"
+                    detail=f"Access denied: Sucursal '{sucursal.nombre_sucursal}' is not in your region",
                 )
 
         logger.info(
@@ -362,10 +349,8 @@ class OfertaService:
         )
 
         # Aplicar filtro: ofertas creadas por usuarios de esta sucursal
-        return (
-            stmt
-            .outerjoin(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario)
-            .where(Usuario.fk_sucursal == sucursal.pk_sucursal)
+        return stmt.outerjoin(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario).where(
+            Usuario.fk_sucursal == sucursal.pk_sucursal
         )
 
     async def _apply_cliente_filter(self, stmt: Select, cliente_nombre: str) -> Select:
@@ -408,16 +393,14 @@ class OfertaService:
                 Persona.primer_nombre.ilike(f"%{palabra}%"),
                 Persona.segundo_nombre.ilike(f"%{palabra}%"),
                 Persona.apellido_paterno.ilike(f"%{palabra}%"),
-                Persona.apellido_materno.ilike(f"%{palabra}%")
+                Persona.apellido_materno.ilike(f"%{palabra}%"),
             )
             conditions.append(word_condition)
 
         # Apply AND logic: all words must be found
         stmt = stmt.where(*conditions)
 
-        logger.debug(
-            f"Cliente filter applied with {len(palabras)} word(s): {palabras}"
-        )
+        logger.debug(f"Cliente filter applied with {len(palabras)} word(s): {palabras}")
 
         return stmt
 
@@ -444,7 +427,7 @@ class OfertaService:
         if self.hierarchy_level >= 5:
             raise HTTPException(
                 status_code=403,
-                detail="Access denied: Only directors and regional managers can filter by distribuidor"
+                detail="Access denied: Only directors and regional managers can filter by distribuidor",
             )
 
         # Buscar distribuidor
@@ -458,17 +441,16 @@ class OfertaService:
 
         if not distribuidor:
             raise HTTPException(
-                status_code=404,
-                detail=f"Distribuidor '{distribuidor_nombre}' not found"
+                status_code=404, detail=f"Distribuidor '{distribuidor_nombre}' not found"
             )
 
         # Para nivel 3-4: validar que es su distribuidor
         if self.hierarchy_level in [3, 4]:
-            user_distribuidor_id = self.rbac_filters.get('distribuidor_id')
+            user_distribuidor_id = self.rbac_filters.get("distribuidor_id")
             if distribuidor.pk_distribuidor != user_distribuidor_id:
                 raise HTTPException(
                     status_code=403,
-                    detail=f"Access denied: Distribuidor '{distribuidor.nombre_distribuidor}' is not in your region"
+                    detail=f"Access denied: Distribuidor '{distribuidor.nombre_distribuidor}' is not in your region",
                 )
 
         logger.info(
@@ -478,17 +460,13 @@ class OfertaService:
 
         # Aplicar filtro: ofertas de sucursales de este distribuidor
         return (
-            stmt
-            .outerjoin(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario)
+            stmt.outerjoin(Usuario, Oferta.fk_usuario_creacion == Usuario.pk_usuario)
             .outerjoin(Sucursal, Usuario.fk_sucursal == Sucursal.pk_sucursal)
             .where(Sucursal.fk_distribuidor == distribuidor.pk_distribuidor)
         )
 
     def _apply_date_filter(
-        self,
-        stmt: Select,
-        fecha_desde: Optional[str],
-        fecha_hasta: Optional[str]
+        self, stmt: Select, fecha_desde: str | None, fecha_hasta: str | None
     ) -> Select:
         """
         Apply date range filter using fecha_apertura.
@@ -509,7 +487,7 @@ class OfertaService:
             except ValueError:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Invalid fecha_desde format: {fecha_desde}. Use YYYY-MM-DD"
+                    detail=f"Invalid fecha_desde format: {fecha_desde}. Use YYYY-MM-DD",
                 )
 
         if fecha_hasta:
@@ -520,16 +498,13 @@ class OfertaService:
             except ValueError:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Invalid fecha_hasta format: {fecha_hasta}. Use YYYY-MM-DD"
+                    detail=f"Invalid fecha_hasta format: {fecha_hasta}. Use YYYY-MM-DD",
                 )
 
         return stmt
 
     def _apply_amount_filter(
-        self,
-        stmt: Select,
-        monto_min: Optional[float],
-        monto_max: Optional[float]
+        self, stmt: Select, monto_min: float | None, monto_max: float | None
     ) -> Select:
         """
         Apply amount range filter.
@@ -577,7 +552,7 @@ class OfertaService:
                 oferta.persona.primer_nombre,
                 oferta.persona.segundo_nombre,
                 oferta.persona.apellido_paterno,
-                oferta.persona.apellido_materno
+                oferta.persona.apellido_materno,
             ]
             cliente_nombre = " ".join(p for p in nombre_parts if p)
 
@@ -585,7 +560,7 @@ class OfertaService:
             id_oferta=oferta.id_oferta,
             etapa=oferta.etapa,
             cliente_nombre=cliente_nombre,
-            monto_financiar=float(oferta.monto_financiar) if oferta.monto_financiar else None
+            monto_financiar=float(oferta.monto_financiar) if oferta.monto_financiar else None,
         )
 
     def _transform_oferta_detail(self, oferta: Oferta) -> OfertaDetail:
@@ -607,7 +582,7 @@ class OfertaService:
                 oferta.persona.primer_nombre,
                 oferta.persona.segundo_nombre,
                 oferta.persona.apellido_paterno,
-                oferta.persona.apellido_materno
+                oferta.persona.apellido_materno,
             ]
             cliente_nombre = " ".join(p for p in nombre_parts if p)
 
@@ -618,7 +593,7 @@ class OfertaService:
                 oferta.usuario_creacion.primer_nombre,
                 oferta.usuario_creacion.segundo_nombre,
                 oferta.usuario_creacion.apellido_paterno,
-                oferta.usuario_creacion.apellido_materno
+                oferta.usuario_creacion.apellido_materno,
             ]
             creado_por = " ".join(p for p in nombre_parts if p)
 
@@ -650,6 +625,5 @@ class OfertaService:
             semanas=oferta.semanas,
             fecha_apertura=oferta.fecha_apertura,
             fecha_primer_pago=oferta.fecha_primer_pago,
-            sucursal_nombre=sucursal_nombre
+            sucursal_nombre=sucursal_nombre,
         )
-
