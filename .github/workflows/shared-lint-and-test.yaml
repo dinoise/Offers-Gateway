@@ -62,7 +62,7 @@ jobs:
           python-version: ${{ inputs.python-version }}
 
       - name: Instalar dependencias
-        run: uv sync --frozen --group dev
+        run: uv sync --frozen --extra dev
 
       - name: Ruff lint
         run: uv run --frozen ruff check app/ tests/ --output-format=github
