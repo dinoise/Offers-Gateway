@@ -1,18 +1,18 @@
 """
-MaxiKash APIFication - Main Application
+Apification - Main Application
 
 FastAPI application entry point.
 """
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator, Optional
 from datetime import datetime
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core import settings, setup_logging, get_logger, init_db, close_db
 from app.api.v1.router import api_router
+from app.core import close_db, get_logger, init_db, settings, setup_logging
 
 # Initialize logging BEFORE creating the app
 setup_logging()
@@ -39,15 +39,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info(f"🔍 Debug Mode: {settings.debug}")
     logger.info(f"📊 Log Level: {settings.effective_log_level}")
     logger.info(f"🌐 API Prefix: {settings.api_v1_prefix}")
-    logger.info(f"📚 Docs available at: /docs")
+    logger.info("📚 Docs available at: /docs")
     logger.info("=" * 60)
 
     # Initialize database
     try:
         logger.info("💾 Initializing database connection pool...")
         await init_db()
-        logger.info(f"✅ Database connected: {settings.mysql_host}:{settings.mysql_port}/{settings.mysql_database}")
-        logger.info(f"📊 Pool config: size={settings.db_pool_size}, max_overflow={settings.db_max_overflow}")
     except Exception as e:
         logger.error(f"❌ Failed to initialize database: {e}")
         # Don't fail startup - let the app start without DB for health checks
@@ -82,7 +80,7 @@ def create_application() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        description="MaxiKash APIFication - FastAPI Backend Service",
+        description="Apification - FastAPI Backend Service",
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/openapi.json",
@@ -124,6 +122,7 @@ async def health_check():
         "environment": settings.environment,
         "timestamp": datetime.now(),
     }
+
 
 @app.get("/", tags=["Root"])
 async def root():

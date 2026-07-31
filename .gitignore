@@ -90,6 +90,7 @@ api_keys.txt
 # Testing
 .pytest_cache/
 .coverage
+coverage.xml
 htmlcov/
 *.cover
 
@@ -171,3 +172,6 @@ docker-compose.local.yml
 # Deployment backups
 backup-*.tar.gz
 *.backup.tar.gz
+
+# Postman
+postman/

@@ -1,0 +1,165 @@
+name: Shared - Build & Push Docker Image
+
+on:
+  workflow_call:
+    inputs:
+      registry:
+        required: true
+        type: string
+        description: "Registry completo (ej: us-central1-docker.pkg.dev)"
+      repository:
+        required: true
+        type: string
+        description: "Nombre del repositorio en Artifact Registry"
+      tag:
+        required: true
+        type: string
+        description: "Tag base (dev, prod, latest)"
+      dockerfile:
+        required: false
+        type: string
+        default: "Dockerfile"
+        description: "Ruta del Dockerfile"
+    secrets:
+      project-id:
+        required: true
+        description: "Google Cloud Project ID"
+      image-name:
+        required: true
+        description: "Nombre de la imagen (ej: mk-api-dev)"
+      region:
+        required: true
+        description: "Región GCP (ej: us-central1)"
+      gcp-sa-key:
+        required: true
+        description: "Service Account Key JSON"
+
+    outputs:
+      built-image-tag:
+        value: ${{ jobs.build.outputs.built-image-tag }}
+      built-registry:
+        value: ${{ jobs.export-outputs.outputs.registry }}
+      built-repository:
+        value: ${{ jobs.export-outputs.outputs.repository }}
+
+env:
+  DOCKER_BUILDKIT: "1"
+  BUILDKIT_PROGRESS: "plain"
+
+jobs:
+  build:
+    name: Build & Push Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      built-image-tag: ${{ steps.meta.outputs.image-tag }}
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar credenciales GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.gcp-sa-key }}
+
+      - name: Setup Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.project-id }}
+
+      - name: Autenticar Docker con Artifact Registry
+        run: |
+          gcloud auth configure-docker ${{ inputs.registry }}
+
+      - name: Debug - Verificar variables
+        run: |
+          echo "🔍 Verificando variables recibidas..."
+          echo "Registry: ${{ inputs.registry }}"
+          echo "Repository: ${{ inputs.repository }}"
+          echo "Tag: ${{ inputs.tag }}"
+          echo "Dockerfile: ${{ inputs.dockerfile }}"
+          echo "Project ID length: ${#PROJECT_ID}"
+          echo "Image name length: ${#IMAGE_NAME}"
+          echo "Region length: ${#REGION}"
+        env:
+          PROJECT_ID: ${{ secrets.project-id }}
+          IMAGE_NAME: ${{ secrets.image-name }}
+          REGION: ${{ secrets.region }}
+
+      - name: Generar metadata de imagen
+        id: meta
+        run: |
+          # Generar tag con formato: {tag}-{short-sha}-{timestamp}
+          SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-7)
+          TIMESTAMP=$(date +%s)
+          IMAGE_TAG="${{ inputs.tag }}-${SHORT_SHA}-${TIMESTAMP}"
+
+          echo "image-tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
+          echo "short-sha=${SHORT_SHA}" >> $GITHUB_OUTPUT
+          echo "timestamp=${TIMESTAMP}" >> $GITHUB_OUTPUT
+
+          echo "📦 Tag generado: ${IMAGE_TAG}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build imagen Docker
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          push: false
+          load: true
+          tags: |
+            ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ steps.meta.outputs.image-tag }}
+            ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ inputs.tag }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+            org.opencontainers.image.version=${{ steps.meta.outputs.image-tag }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            BUILD_DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+            VCS_REF=${{ github.sha }}
+            VERSION=${{ steps.meta.outputs.image-tag }}
+
+      - name: Push imagen con tag versionado
+        run: |
+          docker push ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ steps.meta.outputs.image-tag }}
+
+      - name: Push imagen con tag base
+        run: |
+          docker push ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ inputs.tag }}
+
+      - name: Verificar imagen
+        run: |
+          echo "✅ Imagen pusheada correctamente"
+          gcloud artifacts docker images describe \
+            ${{ inputs.registry }}/${{ secrets.project-id }}/${{ inputs.repository }}/${{ secrets.image-name }}:${{ steps.meta.outputs.image-tag }} \
+            --format="table(image,digest,tags)" || true
+
+  # Job separado para exportar outputs SIN acceso a secrets
+  export-outputs:
+    name: Export Outputs
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      registry: ${{ steps.set.outputs.registry }}
+      repository: ${{ steps.set.outputs.repository }}
+
+    steps:
+      - name: Set outputs (sin acceso a secrets)
+        id: set
+        run: |
+          echo "🔧 Estableciendo outputs públicos..."
+          echo "  Registry: ${{ inputs.registry }}"
+          echo "  Repository: ${{ inputs.repository }}"
+
+          # Escribir a GITHUB_OUTPUT
+          echo "registry=${{ inputs.registry }}" >> "$GITHUB_OUTPUT"
+          echo "repository=${{ inputs.repository }}" >> "$GITHUB_OUTPUT"
+
+          echo "✅ Outputs establecidos"

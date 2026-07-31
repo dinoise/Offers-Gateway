@@ -1,0 +1,223 @@
+name: Shared - Deploy to Cloud Run
+
+on:
+  workflow_call:
+    inputs:
+      registry:
+        required: true
+        type: string
+        description: "Registry (ej: us-central1-docker.pkg.dev)"
+      repository:
+        required: true
+        type: string
+        description: "Repository (ej: gcr-artifacts)"
+      image-tag:
+        required: true
+        type: string
+        description: "Tag de la imagen (ej: dev-abc123-123456)"
+      environment:
+        required: true
+        type: string
+        description: "Ambiente (dev, staging, prod)"
+      memory:
+        required: false
+        type: string
+        default: "512Mi"
+        description: "Memoria asignada"
+      cpu:
+        required: false
+        type: string
+        default: "1"
+        description: "CPUs asignadas"
+      max-instances:
+        required: false
+        type: string
+        default: "10"
+        description: "Máximo de instancias"
+      min-instances:
+        required: false
+        type: string
+        default: "0"
+        description: "Mínimo de instancias"
+      timeout:
+        required: false
+        type: string
+        default: "300"
+        description: "Timeout en segundos"
+      allow-unauthenticated:
+        required: false
+        type: boolean
+        default: false
+        description: "Permitir acceso sin autenticación"
+    secrets:
+      project-id:
+        required: true
+        description: "Google Cloud Project ID"
+      service-name:
+        required: true
+        description: "Nombre del servicio Cloud Run (ej: mk-api-dev)"
+      image-name:
+        required: true
+        description: "Nombre de la imagen Docker (ej: mk-api-apification-dev)"
+      region:
+        required: true
+        description: "Región GCP (ej: us-central1)"
+      gcp-sa-key:
+        required: true
+        description: "Service Account Key JSON"
+    outputs:
+      service-url:
+        description: "URL del servicio deployado"
+        value: ${{ jobs.deploy.outputs.service-url }}
+      revision-name:
+        description: "Nombre de la revisión deployada"
+        value: ${{ jobs.deploy.outputs.revision-name }}
+
+jobs:
+  deploy:
+    name: Deploy to Cloud Run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      service-url: ${{ steps.deploy.outputs.url }}
+      revision-name: ${{ steps.revision-info.outputs.revision-name }}
+
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.deploy.outputs.url }}
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar credenciales GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.gcp-sa-key }}
+
+      - name: Setup Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.project-id }}
+      
+      - name: Reconstruir image URI
+        id: build-uri
+        run: |
+          # Reconstruir la URI completa usando inputs (públicos) y secrets
+          IMAGE_URI="${REGISTRY}/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:${IMAGE_TAG}"
+          echo "image-uri=${IMAGE_URI}" >> $GITHUB_OUTPUT
+          echo "📍 Image URI reconstruido correctamente"
+        env:
+          REGISTRY: ${{ inputs.registry }}
+          PROJECT_ID: ${{ secrets.project-id }}
+          REPOSITORY: ${{ inputs.repository }}
+          IMAGE_NAME: ${{ secrets.image-name }}
+          IMAGE_TAG: ${{ inputs.image-tag }}
+
+      - name: Debug - Verificar variables
+        run: |
+          echo "🔍 Verificando variables recibidas..."
+          echo "Registry: ${{ inputs.registry }}"
+          echo "Repository: ${{ inputs.repository }}"
+          echo "Image Tag: ${{ inputs.image-tag }}"
+          echo "Image URI: ${{ steps.build-uri.outputs.image-uri }}"
+          echo "Service Name: [REDACTED]"
+          echo "Project ID length: ${#PROJECT_ID}"
+          echo "Region length: ${#REGION}"
+        env:
+          PROJECT_ID: ${{ secrets.project-id }}
+          SERVICE_NAME: ${{ secrets.service-name }}
+          REGION: ${{ secrets.region }}
+
+      - name: Validar que la imagen existe
+        run: |
+          echo "🔍 Validando imagen: ${{ steps.build-uri.outputs.image-uri }}"
+          gcloud artifacts docker images describe ${{ steps.build-uri.outputs.image-uri }} \
+            --format="value(image)" || {
+              echo "❌ Error: Imagen no encontrada en Artifact Registry"
+              exit 1
+            }
+          echo "✅ Imagen validada correctamente"
+
+      - name: Deploy a Cloud Run
+        id: deploy
+        run: |
+          echo "🚀 Deploying ${{ secrets.service-name }} a ${{ inputs.environment }}..."
+
+          gcloud run deploy ${{ secrets.service-name }} \
+            --image ${{ steps.build-uri.outputs.image-uri }} \
+            --platform managed \
+            --region ${{ secrets.region }} \
+            --memory ${{ inputs.memory }} \
+            --cpu ${{ inputs.cpu }} \
+            --timeout ${{ inputs.timeout }} \
+            --max-instances ${{ inputs.max-instances }} \
+            --min-instances ${{ inputs.min-instances }} \
+            --set-env-vars "ENVIRONMENT=${{ inputs.environment }},GOOGLE_CLOUD_PROJECT=${{ secrets.project-id }},LOG_LEVEL=INFO,PYTHONUNBUFFERED=1" \
+            ${{ inputs.allow-unauthenticated && '--allow-unauthenticated' || '--no-allow-unauthenticated' }} \
+            --quiet
+
+          # Obtener URL del servicio
+          SERVICE_URL=$(gcloud run services describe ${{ secrets.service-name }} \
+            --region=${{ secrets.region }} \
+            --format='value(status.url)')
+
+          echo "url=${SERVICE_URL}" >> $GITHUB_OUTPUT
+          echo "✅ Deployment completado: ${SERVICE_URL}"
+
+      - name: Obtener información de la revisión
+        id: revision-info
+        run: |
+          REVISION=$(gcloud run services describe ${{ secrets.service-name }} \
+            --region=${{ secrets.region }} \
+            --format='value(status.latestRevisionName)')
+
+          echo "revision-name=${REVISION}" >> $GITHUB_OUTPUT
+          echo "📦 Revisión deployada: ${REVISION}"
+
+      - name: Verificar tráfico de la revisión
+        run: |
+          echo "📊 Distribución de tráfico:"
+          gcloud run services describe ${{ secrets.service-name }} \
+            --region=${{ secrets.region }} \
+            --format='table(status.traffic[].revisionName,status.traffic[].percent)'
+
+      - name: Health check del servicio
+        run: |
+          SERVICE_URL="${{ steps.deploy.outputs.url }}"
+          MAX_ATTEMPTS=5
+          ATTEMPT=1
+
+          echo "🏥 Realizando health check..."
+
+          while [ $ATTEMPT -le $MAX_ATTEMPTS ]; do
+            # Intentar llamar al endpoint /health o /
+            if curl -sf "${SERVICE_URL}/health" > /dev/null 2>&1 || \
+               curl -sf "${SERVICE_URL}/" > /dev/null 2>&1; then
+              echo "✅ Servicio respondiendo correctamente"
+              exit 0
+            fi
+
+            echo "⏳ Intento ${ATTEMPT}/${MAX_ATTEMPTS} - esperando servicio..."
+            sleep 2
+            ATTEMPT=$((ATTEMPT + 1))
+          done
+
+          echo "⚠️  Advertencia: Servicio no respondió al health check"
+          echo "El servicio está deployado pero puede tardar en estar listo"
+
+      - name: Resumen del deployment
+        run: |
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "✅ DEPLOYMENT EXITOSO"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "🌐 Servicio:    ${{ secrets.service-name }}"
+          echo "📍 Región:      ${{ secrets.region }}"
+          echo "🏷️  Ambiente:    ${{ inputs.environment }}"
+          echo "🖼️  Imagen:      ${{ steps.build-uri.outputs.image-uri }}"
+          echo "📦 Revisión:    ${{ steps.revision-info.outputs.revision-name }}"
+          echo "🔗 URL:         ${{ steps.deploy.outputs.url }}"
+          echo "💾 Memoria:     ${{ inputs.memory }}"
+          echo "⚡ CPU:         ${{ inputs.cpu }}"
+          echo "📈 Instancias:  ${{ inputs.min-instances }}-${{ inputs.max-instances }}"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

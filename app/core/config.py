@@ -40,141 +40,62 @@ class Settings(BaseSettings):
 
     # ==================== Application ====================
     app_name: str = Field(
-        default="MaxiKash APIFication",
-        description="Application name displayed in docs and logs"
+        default="Apification", description="Application name displayed in docs and logs"
     )
 
-    app_version: str = Field(
-        default="0.1.0",
-        description="Application version (semver)"
-    )
+    app_version: str = Field(default="0.1.0", description="Application version (semver)")
 
     debug: bool = Field(
-        default=False,
-        description="Enable debug mode (verbose logging, auto-reload)"
+        default=False, description="Enable debug mode (verbose logging, auto-reload)"
     )
 
     environment: Literal["local", "development", "staging", "production"] = Field(
-        default="development",
-        description="Deployment environment"
+        default="development", description="Deployment environment"
     )
+
+    # ==================== Google Cloud ====================
+    google_cloud_project: str = Field(
+        default="agent-platform-dev", description="Google Cloud Project ID"
+    )
+
+    google_cloud_location: str = Field(default="us-central1", description="Google Cloud Location")
 
     # ==================== API ====================
-    api_v1_prefix: str = Field(
-        default="/api/v1",
-        description="API v1 route prefix"
-    )
+    api_v1_prefix: str = Field(default="/api/v1", description="API v1 route prefix")
 
     # ==================== Server ====================
-    host: str = Field(
-        default="0.0.0.0",
-        description="Server bind host"
-    )
+    host: str = Field(default="0.0.0.0", description="Server bind host")
 
-    port: int = Field(
-        default=8000,
-        ge=1,
-        le=65535,
-        description="Server bind port"
-    )
+    port: int = Field(default=8000, ge=1, le=65535, description="Server bind port")
 
     # ==================== Logging ====================
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
-        default="INFO",
-        description="Logging level"
+        default="INFO", description="Logging level"
     )
 
     # ==================== Database (MySQL) ====================
-    database_url: str | None = Field(
-        default=None,
-        description="Full database URL (mysql+aiomysql://user:pass@host:port/db)"
-    )
-
-    # Individual DB components (used if database_url not provided)
-    mysql_user: str = Field(
-        default="maxikash_user",
-        description="MySQL username"
-    )
-
-    mysql_password: str = Field(
-        default="changeme",
-        description="MySQL password"
-    )
-
-    mysql_host: str = Field(
-        default="localhost",
-        description="MySQL host"
-    )
-
-    mysql_port: int = Field(
-        default=3306,
-        ge=1,
-        le=65535,
-        description="MySQL port"
-    )
-
-    mysql_database: str = Field(
-        default="maxikash_apification",
-        description="MySQL database name"
-    )
-
-    mysql_charset: str = Field(
-        default="utf8mb4",
-        description="MySQL character set"
-    )
+    # NOTE: ALL database connection parameters are loaded from secrets.py
+    # No database configuration stored here - everything is a secret
 
     # Connection Pool Settings (for Compute Engine - not serverless)
-    db_pool_size: int = Field(
-        default=5,
-        ge=1,
-        le=50,
-        description="Database connection pool size"
-    )
+    db_pool_size: int = Field(default=5, ge=1, le=50, description="Database connection pool size")
 
     db_max_overflow: int = Field(
-        default=10,
-        ge=0,
-        le=50,
-        description="Max connections beyond pool_size"
+        default=10, ge=0, le=50, description="Max connections beyond pool_size"
     )
 
     db_pool_timeout: int = Field(
-        default=30,
-        ge=1,
-        le=120,
-        description="Pool connection timeout (seconds)"
+        default=30, ge=1, le=120, description="Pool connection timeout (seconds)"
     )
 
     db_pool_recycle: int = Field(
-        default=1800,
-        ge=300,
-        le=7200,
-        description="Recycle connections after N seconds"
+        default=1800, ge=300, le=7200, description="Recycle connections after N seconds"
     )
 
-    db_echo: bool = Field(
-        default=False,
-        description="Echo SQL queries (debug only)"
-    )
+    db_echo: bool = Field(default=False, description="Echo SQL queries (debug only)")
 
     # ==================== Computed Properties ====================
-
-    @property
-    def db_url(self) -> str:
-        """
-        Computed database URL for async SQLAlchemy with MySQL.
-
-        Uses database_url if provided, otherwise constructs from components.
-        Automatically uses aiomysql driver for async support.
-        """
-        if self.database_url:
-            return self.database_url
-
-        return (
-            f"mysql+aiomysql://{self.mysql_user}:{self.mysql_password}"
-            f"@{self.mysql_host}:{self.mysql_port}/{self.mysql_database}"
-            f"?charset={self.mysql_charset}"
-        )
+    # NOTE: db_url is now constructed in database.py using secrets module
 
     @property
     def is_local(self) -> bool:

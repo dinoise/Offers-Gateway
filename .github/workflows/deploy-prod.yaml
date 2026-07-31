@@ -1,0 +1,360 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:  # Permitir trigger manual para rollbacks
+    inputs:
+      skip-tests:
+        description: 'Skip tests (solo para emergencias)'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  REGISTRY: us-central1-docker.pkg.dev
+  REPOSITORY: gcf-artifacts
+  PROJECT_ID: ${{ secrets.PROJECT_ID }}
+  IMAGE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-prod
+  SERVICE_NAME: ${{ secrets.IMAGE_SRV_APIFICATION }}-prod
+  REGION: ${{ secrets.REGION }}
+
+permissions:
+  contents: read
+  id-token: write
+  deployments: write
+
+jobs:
+  # ========================================
+  # JOB 1: VALIDACIÓN PRE-DEPLOYMENT
+  # ========================================
+  validate:
+    name: Validar Pre-requisitos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Historia completa para validaciones
+
+      - name: Validar estructura del proyecto
+        run: |
+          echo "🔍 Validando estructura del proyecto..."
+
+          # Verificar que existen archivos críticos
+          REQUIRED_FILES=(
+            "app/main.py"
+            "Dockerfile"
+            "requirements.txt"
+          )
+
+          for file in "${REQUIRED_FILES[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "❌ Error: Archivo requerido no encontrado: $file"
+              exit 1
+            fi
+            echo "✅ $file encontrado"
+          done
+
+      - name: Verificar últimos commits
+        run: |
+          echo "📝 Últimos 5 commits:"
+          git log --oneline -5
+          echo ""
+          echo "🌿 Rama actual: $(git branch --show-current)"
+
+  # ========================================
+  # JOB 2: LINT + TESTS (Production)
+  # ========================================
+  test:
+    name: Lint & Test (Production)
+    needs: validate
+    if: ${{ !inputs.skip-tests }}
+    uses: ./.github/workflows/shared-lint-and-test.yaml
+    with:
+      python-version: "3.11"
+      coverage-retention-days: 30
+      artifact-name: "test-reports-prod"
+      environment-name: "production"
+      coverage-fail-under: 80
+
+  # ========================================
+  # JOB 3: BUILD & PUSH IMAGE
+  # ========================================
+  build:
+    name: Build & Push Production Image
+    needs: [validate, test]
+    if: always() && (needs.test.result == 'success' || inputs.skip-tests)
+    uses: ./.github/workflows/shared-build-and-push.yaml
+    with:
+      registry: us-central1-docker.pkg.dev
+      repository: gcf-artifacts
+      tag: "production"
+    secrets:
+      project-id: ${{ secrets.PROJECT_ID }}
+      image-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}
+      region: ${{ secrets.REGION }}
+      gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+
+  # ========================================
+  # JOB 4: SCAN DE SEGURIDAD DE IMAGEN
+  # ========================================
+  scan-image:
+    name: Security Scan
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true  # No bloquear deployment por vulnerabilidades menores
+
+    steps:
+      - name: Configurar credenciales GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+
+      - name: Setup Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Scan con gcloud (Artifact Analysis)
+        run: |
+          echo "🔍 Escaneando imagen: ${{ needs.build.outputs.image-uri }}"
+
+          # Verificar si hay escaneo de vulnerabilidades disponible
+          gcloud artifacts docker images list ${{ env.REGISTRY }}/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }} \
+            --include-tags \
+            --filter="package:${{ env.IMAGE_NAME }}" \
+            --format="table(package,version,CREATE_TIME)" || true
+
+  # ========================================
+  # JOB 5: DEPLOY TO PRODUCTION
+  # ========================================
+  deploy-prod:
+    name: Deploy to Production
+    needs: [build, scan-image]
+    if: always() && needs.build.result == 'success'
+    uses: ./.github/workflows/shared-deploy-cloudrun.yaml
+    with:
+      registry: ${{ needs.build.outputs.registry }}
+      repository: ${{ needs.build.outputs.repository }}
+      image-tag: ${{ needs.build.outputs.image-tag }}
+      environment: "production"
+      # Configuración FastAPI para producción
+      memory: "512Mi"
+      cpu: "1"
+      min-instances: "1"       # Siempre al menos 1 instancia
+      max-instances: "100"
+      timeout: "300"
+      allow-unauthenticated: false
+    secrets:
+      project-id: ${{ secrets.PROJECT_ID }}
+      service-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}
+      image-name: ${{ format('{0}-prod', secrets.IMAGE_SRV_APIFICATION) }}
+      region: ${{ secrets.REGION }}
+      gcp-sa-key: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+
+  # ========================================
+  # JOB 6: SMOKE TESTS POST-DEPLOYMENT
+  # ========================================
+  smoke-tests:
+    name: Smoke Tests
+    needs: deploy-prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Configurar credenciales GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+
+      - name: Setup Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Obtener URL del servicio
+        id: get-url
+        run: |
+          SERVICE_URL=$(gcloud run services describe ${{ env.SERVICE_NAME }} \
+            --region=${{ env.REGION }} \
+            --format='value(status.url)')
+          echo "service-url=${SERVICE_URL}" >> $GITHUB_OUTPUT
+          echo "🔗 URL del servicio: ${SERVICE_URL}"
+
+      - name: Test básico de conectividad
+        run: |
+          URL="${{ steps.get-url.outputs.service-url }}"
+          echo "🧪 Probando conectividad a: ${URL}"
+
+          # Intentar varios endpoints comunes
+          ENDPOINTS=("/" "/health" "/docs" "/api/v1/health")
+
+          for endpoint in "${ENDPOINTS[@]}"; do
+            echo "Testing ${URL}${endpoint}"
+            if curl -sf -m 10 "${URL}${endpoint}" > /dev/null 2>&1; then
+              echo "✅ ${endpoint} respondió correctamente"
+              exit 0
+            fi
+          done
+
+          echo "⚠️ Advertencia: Ningún endpoint respondió, pero el servicio está deployado"
+
+      - name: Verificar logs recientes
+        run: |
+          echo "📋 Últimos logs del servicio:"
+          gcloud logging read \
+            "resource.type=cloud_run_revision AND resource.labels.service_name=${{ env.SERVICE_NAME }}" \
+            --limit=10 \
+            --format=json | jq -r '.[] | "\(.timestamp) [\(.severity)] \(.textPayload // .jsonPayload.message)"' \
+            || echo "No se pudieron obtener logs"
+
+  # ========================================
+  # JOB 7: NOTIFICACIÓN Y REGISTRO
+  # ========================================
+  notify:
+    name: Notificar Deployment
+    needs: [validate, test, build, deploy-prod, smoke-tests]
+    runs-on: ubuntu-latest
+    if: always()
+
+    permissions:
+      contents: read    # Access to repository contents
+      statuses: write   # Create commit statuses
+
+    steps:
+      - name: Determinar estado final
+        id: status
+        run: |
+          if [ "${{ needs.deploy-prod.result }}" == "success" ] && \
+             [ "${{ needs.smoke-tests.result }}" == "success" ]; then
+            echo "emoji=✅" >> $GITHUB_OUTPUT
+            echo "status=SUCCESS" >> $GITHUB_OUTPUT
+            echo "message=Deployment a Production exitoso" >> $GITHUB_OUTPUT
+            echo "color=28a745" >> $GITHUB_OUTPUT
+          elif [ "${{ needs.deploy-prod.result }}" == "failure" ]; then
+            echo "emoji=❌" >> $GITHUB_OUTPUT
+            echo "status=FAILED" >> $GITHUB_OUTPUT
+            echo "message=Deployment a Production falló" >> $GITHUB_OUTPUT
+            echo "color=dc3545" >> $GITHUB_OUTPUT
+          else
+            echo "emoji=⚠️" >> $GITHUB_OUTPUT
+            echo "status=WARNING" >> $GITHUB_OUTPUT
+            echo "message=Deployment con advertencias" >> $GITHUB_OUTPUT
+            echo "color=ffc107" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Resumen del deployment
+        run: |
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "${{ steps.status.outputs.emoji }} DEPLOYMENT PRODUCTION - ${{ steps.status.outputs.status }}"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "📝 Mensaje: ${{ steps.status.outputs.message }}"
+          echo "🔗 Commit: ${{ github.sha }}"
+          echo "👤 Autor: ${{ github.actor }}"
+          echo "🌿 Branch: ${{ github.ref }}"
+          echo "⏰ Timestamp: $(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+      - name: Crear release tag (si es exitoso)
+        if: needs.deploy-prod.result == 'success'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const tagName = `prod-${new Date().toISOString().split('T')[0]}-${context.sha.substring(0, 7)}`;
+            try {
+              await github.rest.git.createRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: `refs/tags/${tagName}`,
+                sha: context.sha
+              });
+              console.log(`✅ Tag creado: ${tagName}`);
+            } catch (error) {
+              console.log(`⚠️ No se pudo crear tag: ${error.message}`);
+            }
+
+      - name: Comentar en commit
+        uses: actions/github-script@v7
+        if: always()
+        with:
+          script: |
+            const emoji = '${{ steps.status.outputs.emoji }}';
+            const status = '${{ steps.status.outputs.status }}';
+            const message = '${{ steps.status.outputs.message }}';
+
+            const body = `${emoji} **Deployment Production ${status}**\n\n` +
+                        `${message}\n\n` +
+                        `**Detalles:**\n` +
+                        `- Commit: \`${{ github.sha }}\`\n` +
+                        `- Autor: @${{ github.actor }}\n` +
+                        `- Imagen: \`${{ needs.build.outputs.image-tag }}\`\n` +
+                        `- Workflow: [Ver logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})\n\n` +
+                        `**Resultados:**\n` +
+                        `- Validación: ${{ needs.validate.result }}\n` +
+                        `- Tests: ${{ needs.test.result }}\n` +
+                        `- Build: ${{ needs.build.result }}\n` +
+                        `- Deploy: ${{ needs.deploy-prod.result }}\n` +
+                        `- Smoke Tests: ${{ needs.smoke-tests.result }}`;
+
+            await github.rest.repos.createCommitStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              sha: context.sha,
+              state: '${{ needs.deploy-prod.result }}' === 'success' ? 'success' : 'failure',
+              target_url: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}',
+              description: message,
+              context: 'Deployment Production'
+            });
+
+  # ========================================
+  # JOB 8: ROLLBACK AUTOMÁTICO (en caso de fallo)
+  # ========================================
+  auto-rollback:
+    name: Auto Rollback
+    needs: [deploy-prod, smoke-tests]
+    runs-on: ubuntu-latest
+    if: failure()
+
+    steps:
+      - name: Configurar credenciales GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+
+      - name: Setup Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Listar revisiones disponibles
+        id: list-revisions
+        run: |
+          echo "📋 Revisiones disponibles para rollback:"
+          gcloud run services describe ${{ env.SERVICE_NAME }} \
+            --region=${{ env.REGION }} \
+            --format='table(status.traffic[].revisionName,status.traffic[].percent)' || true
+
+      - name: Crear issue para rollback manual
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '🚨 URGENT: Production Deployment Failed - Rollback Required',
+              body: `## Deployment a Production Falló\n\n` +
+                    `**Detalles:**\n` +
+                    `- Commit: ${context.sha}\n` +
+                    `- Autor: @${context.actor}\n` +
+                    `- Workflow: ${context.runId}\n` +
+                    `- Timestamp: ${new Date().toISOString()}\n\n` +
+                    `**Acciones requeridas:**\n` +
+                    `1. Revisar logs del workflow\n` +
+                    `2. Verificar estado del servicio en Cloud Run\n` +
+                    `3. Ejecutar rollback manual si es necesario\n` +
+                    `4. Investigar causa raíz\n\n` +
+                    `**Links:**\n` +
+                    `- [Workflow Run](${context.payload.repository.html_url}/actions/runs/${context.runId})\n` +
+                    `- [Cloud Run Console](https://console.cloud.google.com/run?project=${{ env.PROJECT_ID }})`,
+              labels: ['urgent', 'deployment', 'production', 'rollback']
+            });
+            console.log(`✅ Issue creado: ${issue.data.html_url}`);

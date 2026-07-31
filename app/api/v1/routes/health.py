@@ -4,12 +4,12 @@ Health Check Routes
 Endpoints for health checks and status monitoring.
 """
 
-from fastapi import APIRouter, status
-from pydantic import BaseModel
 from datetime import datetime
 
-from app.core.config import settings
+from fastapi import APIRouter, status
+from pydantic import BaseModel
 
+from app.core.config import settings
 
 router = APIRouter()
 

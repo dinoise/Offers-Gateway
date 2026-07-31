@@ -6,7 +6,7 @@ Combines all v1 API routes.
 
 from fastapi import APIRouter
 
-from app.api.v1.routes import health
+from app.api.v1.routes import health, ofertas, rbac
 
 # Create main v1 router
 api_router = APIRouter()
@@ -15,4 +15,14 @@ api_router = APIRouter()
 api_router.include_router(
     health.router,
     tags=["Health"],
+)
+
+api_router.include_router(
+    ofertas.router,
+    tags=["Ofertas"],
+)
+
+api_router.include_router(
+    rbac.router,
+    tags=["RBAC"],
 )
