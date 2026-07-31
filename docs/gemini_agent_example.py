@@ -1,5 +1,5 @@
 """
-Ejemplo de implementación de agente con Gemini para consultar ofertas MaxiKash.
+Ejemplo de implementación de agente con Gemini para consultar ofertas.
 
 Este ejemplo muestra cómo:
 1. Cargar la definición de función desde gemini_function_declaration.json
@@ -20,7 +20,7 @@ import google.generativeai as genai
 genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
 
 # URL base de tu API
-API_BASE_URL = os.environ.get("MAXIKASH_API_URL", "https://your-api-domain.com/api/v1")
+API_BASE_URL = os.environ.get("OFFERS_API_URL", "https://your-api-domain.com/api/v1")
 
 # RBAC Filters (obtenido del sistema de autenticación del usuario)
 RBAC_FILTERS_HEADER = os.environ.get("X_RBAC_FILTERS")  # Base64 encoded
@@ -161,7 +161,7 @@ class OfertasAgent:
 
 def main():
     """Ejemplo de uso del agente."""
-    print("🤖 Agente MaxiKash Ofertas con Gemini")
+    print("🤖 Agente Ofertas con Gemini")
     print("=" * 50)
 
     # Crear agente

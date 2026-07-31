@@ -2,7 +2,7 @@
 Generate Postman Collection from FastAPI app.
 
 This script generates a Postman collection with RBAC headers pre-configured
-for testing the MaxiKash API with different user roles and hierarchy levels.
+for testing the API with different user roles and hierarchy levels.
 """
 import json
 import base64

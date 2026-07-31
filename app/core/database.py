@@ -76,31 +76,31 @@ except ValueError as e:
     logger.error(f"❌ Failed to load database configuration from Secret Manager: {e}")
     logger.error(f"   Environment: {env}")
     logger.error("   Ensure ALL required secrets exist in Secret Manager:")
-    logger.error(f"     - maxikash-apification-{env}-mysql-user")
-    logger.error(f"     - maxikash-apification-{env}-mysql-password")
-    logger.error(f"     - maxikash-apification-{env}-mysql-host")
-    logger.error(f"     - maxikash-apification-{env}-mysql-port")
-    logger.error(f"     - maxikash-apification-{env}-mysql-database")
-    logger.error(f"     - maxikash-apification-{env}-mysql-charset")
+    logger.error(f"     - apification-{env}-mysql-user")
+    logger.error(f"     - apification-{env}-mysql-password")
+    logger.error(f"     - apification-{env}-mysql-host")
+    logger.error(f"     - apification-{env}-mysql-port")
+    logger.error(f"     - apification-{env}-mysql-database")
+    logger.error(f"     - apification-{env}-mysql-charset")
     logger.error("")
     logger.error("   Create secrets with:")
     logger.error(
-        f"     echo -n 'maxikash_user' | gcloud secrets create maxikash-apification-{env}-mysql-user --data-file=-"
+        f"     echo -n 'apification_user' | gcloud secrets create apification-{env}-mysql-user --data-file=-"
     )
     logger.error(
-        f"     echo -n 'password' | gcloud secrets create maxikash-apification-{env}-mysql-password --data-file=-"
+        f"     echo -n 'password' | gcloud secrets create apification-{env}-mysql-password --data-file=-"
     )
     logger.error(
-        f"     echo -n 'localhost' | gcloud secrets create maxikash-apification-{env}-mysql-host --data-file=-"
+        f"     echo -n 'localhost' | gcloud secrets create apification-{env}-mysql-host --data-file=-"
     )
     logger.error(
-        f"     echo -n '3306' | gcloud secrets create maxikash-apification-{env}-mysql-port --data-file=-"
+        f"     echo -n '3306' | gcloud secrets create apification-{env}-mysql-port --data-file=-"
     )
     logger.error(
-        f"     echo -n 'maxikash_apification' | gcloud secrets create maxikash-apification-{env}-mysql-database --data-file=-"
+        f"     echo -n 'apification' | gcloud secrets create apification-{env}-mysql-database --data-file=-"
     )
     logger.error(
-        f"     echo -n 'utf8mb4' | gcloud secrets create maxikash-apification-{env}-mysql-charset --data-file=-"
+        f"     echo -n 'utf8mb4' | gcloud secrets create apification-{env}-mysql-charset --data-file=-"
     )
     raise
 

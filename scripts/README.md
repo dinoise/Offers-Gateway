@@ -1,4 +1,4 @@
-# Scripts - MaxiKash API
+# Scripts - API
 
 ## 📋 Available Scripts
 

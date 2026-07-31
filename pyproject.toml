@@ -1,7 +1,7 @@
 [project]
-name = "maxikash-apification"
+name = "apification"
 version = "0.1.0"
-description = "MaxiKash APIFication - FastAPI Backend Service"
+description = "Apification - FastAPI Backend Service"
 requires-python = ">=3.11"
 # readme = "README.md"  # No necesario para aplicaciones backend (solo para PyPI)
 authors = [

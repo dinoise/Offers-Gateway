@@ -1,5 +1,5 @@
 """
-MaxiKash APIFication - Main Application
+Apification - Main Application
 
 FastAPI application entry point.
 """
@@ -80,7 +80,7 @@ def create_application() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        description="MaxiKash APIFication - FastAPI Backend Service",
+        description="Apification - FastAPI Backend Service",
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/openapi.json",

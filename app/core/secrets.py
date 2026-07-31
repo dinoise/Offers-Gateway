@@ -36,7 +36,7 @@ class SecretNames:
     Nomenclature: <cliente>-<servicio>-<ambiente>-<proposito>
     - All lowercase
     - Hyphens as separators
-    - Format: maxikash-apification-{env}-{purpose}
+    - Format: apification-{env}-{purpose}
 
     Note: Environment is determined at runtime from ENVIRONMENT variable
     """
@@ -57,10 +57,10 @@ class SecretNames:
             "prod": "prod",
         }
         env = env_map.get(env, env)
-        return f"maxikash-apification-{env}"
+        return f"apification-{env}"
 
     # Database credentials (ALL REQUIRED)
-    # Format: maxikash-apification-{env}-mysql-{field}
+    # Format: apification-{env}-mysql-{field}
     @classmethod
     def get_mysql_user(cls) -> str:
         """Get MySQL user secret name for current environment."""
@@ -108,7 +108,7 @@ class SecretManager:
     Caches secrets for 1 hour to reduce API calls.
 
     Example:
-        secret_manager = SecretManager(project_id="maxikash-ai-dev")
+        secret_manager = SecretManager(project_id="agent-platform-dev")
         password = secret_manager.get_secret(SecretNames.MYSQL_PASSWORD)
     """
 

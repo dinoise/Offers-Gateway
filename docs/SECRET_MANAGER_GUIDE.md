@@ -75,7 +75,7 @@ app/
 gcloud auth application-default login
 
 # Configurar proyecto
-gcloud config set project maxikash-ai-dev
+gcloud config set project agent-platform-dev
 
 # Verificar autenticación
 gcloud auth application-default print-access-token
@@ -85,7 +85,7 @@ gcloud auth application-default print-access-token
 
 ```bash
 # Crear MYSQL_USER
-echo -n "maxikash_user" | gcloud secrets create MYSQL_USER \
+echo -n "apification_user" | gcloud secrets create MYSQL_USER \
     --data-file=- \
     --replication-policy="automatic"
 
@@ -131,7 +131,7 @@ nano .env
 **Contenido de `.env` (SOLO esto):**
 ```bash
 # REQUIRED - Para acceder a Secret Manager
-GOOGLE_CLOUD_PROJECT=maxikash-ai-dev
+GOOGLE_CLOUD_PROJECT=agent-platform-dev
 
 # Configuración no sensible (opcional)
 # MYSQL_HOST=localhost
@@ -157,10 +157,10 @@ uv pip install -e ".[dev]"
 uvicorn app.main:app --reload
 
 # Logs esperados:
-# 🔐 Secret Manager initialized for project: maxikash-ai-dev
+# 🔐 Secret Manager initialized for project: agent-platform-dev
 # 🔑 Secret 'MYSQL_USER' retrieved from Secret Manager
 # 🔑 Secret 'MYSQL_PASSWORD' retrieved from Secret Manager
-# 📊 Database URL constructed: mysql+aiomysql://maxikash_user:***@localhost:3306/maxikash_apification
+# 📊 Database URL constructed: mysql+aiomysql://apification_user:***@localhost:3306/apification
 # ✅ Database connection verified (READ-ONLY mode)
 ```
 
@@ -177,13 +177,13 @@ uvicorn app.main:app --reload
 ```bash
 # Autenticarse con gcloud
 gcloud auth login
-gcloud config set project maxikash-ai-dev
+gcloud config set project agent-platform-dev
 
 # Verificar si ya existen
 gcloud secrets list
 
 # Si NO existen, crearlos:
-echo -n "maxikash_user" | gcloud secrets create MYSQL_USER --data-file=-
+echo -n "apification_user" | gcloud secrets create MYSQL_USER --data-file=-
 echo -n "tu-password-seguro" | gcloud secrets create MYSQL_PASSWORD --data-file=-
 ```
 
@@ -197,12 +197,12 @@ gcloud iam service-accounts list
 
 # Otorgar acceso a MYSQL_PASSWORD
 gcloud secrets add-iam-policy-binding MYSQL_PASSWORD \
-    --member="serviceAccount:YOUR-SERVICE-ACCOUNT@maxikash-ai-dev.iam.gserviceaccount.com" \
+    --member="serviceAccount:YOUR-SERVICE-ACCOUNT@agent-platform-dev.iam.gserviceaccount.com" \
     --role="roles/secretmanager.secretAccessor"
 
 # Otorgar acceso a MYSQL_USER
 gcloud secrets add-iam-policy-binding MYSQL_USER \
-    --member="serviceAccount:YOUR-SERVICE-ACCOUNT@maxikash-ai-dev.iam.gserviceaccount.com" \
+    --member="serviceAccount:YOUR-SERVICE-ACCOUNT@agent-platform-dev.iam.gserviceaccount.com" \
     --role="roles/secretmanager.secretAccessor"
 
 # Verificar permisos
@@ -221,7 +221,7 @@ En tu workflow de GitHub Actions (`.github/workflows/shared-deploy-cloudrun.yaml
       --region ${{ secrets.region }} \
       --platform managed \
       --set-env-vars="ENVIRONMENT=production" \
-      --set-env-vars="GOOGLE_CLOUD_PROJECT=maxikash-ai-dev"
+      --set-env-vars="GOOGLE_CLOUD_PROJECT=agent-platform-dev"
 ```
 
 ### Paso 4: Verificar en Cloud Run
@@ -231,10 +231,10 @@ En tu workflow de GitHub Actions (`.github/workflows/shared-deploy-cloudrun.yaml
 gcloud run services logs read YOUR-SERVICE-NAME --limit=50
 
 # Logs esperados:
-# 🔐 Secret Manager initialized for project: maxikash-ai-dev
+# 🔐 Secret Manager initialized for project: agent-platform-dev
 # 🔑 Secret 'MYSQL_USER' retrieved from Secret Manager
 # 🔑 Secret 'MYSQL_PASSWORD' retrieved from Secret Manager
-# 📊 Database URL constructed: mysql+aiomysql://maxikash_user:***@HOST:PORT/DB
+# 📊 Database URL constructed: mysql+aiomysql://apification_user:***@HOST:PORT/DB
 # ✅ Database connection verified (READ-ONLY mode)
 ```
 
@@ -249,7 +249,7 @@ gcloud run services logs read YOUR-SERVICE-NAME --limit=50
 **Solución**:
 ```bash
 # Agregar a .env
-echo "GOOGLE_CLOUD_PROJECT=maxikash-ai-dev" >> .env
+echo "GOOGLE_CLOUD_PROJECT=agent-platform-dev" >> .env
 ```
 
 ---
@@ -300,10 +300,10 @@ pip install -e ".[dev]"
 **Solución**:
 ```bash
 # Opción 1: Agregar a .env
-GOOGLE_CLOUD_PROJECT=maxikash-ai-dev
+GOOGLE_CLOUD_PROJECT=agent-platform-dev
 
 # Opción 2: Agregar a Cloud Run deployment
---set-env-vars="GOOGLE_CLOUD_PROJECT=maxikash-ai-dev"
+--set-env-vars="GOOGLE_CLOUD_PROJECT=agent-platform-dev"
 ```
 
 ---

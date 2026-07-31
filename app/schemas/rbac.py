@@ -156,7 +156,7 @@ class RBACContext(BaseModel):
     Combines role-based and geographic-based hierarchy levels.
     """
 
-    username: str = Field(..., description="Username in MaxiKash system")
+    username: str = Field(..., description="Username in the system")
     user_pk: int = Field(..., description="Primary key of user")
     role_id: int | None = Field(None, description="Role ID from usuario.fk_rol")
     role_name: str = Field(..., description="Role name from DB (dynamic)")

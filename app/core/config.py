@@ -40,7 +40,7 @@ class Settings(BaseSettings):
 
     # ==================== Application ====================
     app_name: str = Field(
-        default="MaxiKash APIFication", description="Application name displayed in docs and logs"
+        default="Apification", description="Application name displayed in docs and logs"
     )
 
     app_version: str = Field(default="0.1.0", description="Application version (semver)")
@@ -55,7 +55,7 @@ class Settings(BaseSettings):
 
     # ==================== Google Cloud ====================
     google_cloud_project: str = Field(
-        default="maxikash-ai-dev", description="Google Cloud Project ID"
+        default="agent-platform-dev", description="Google Cloud Project ID"
     )
 
     google_cloud_location: str = Field(default="us-central1", description="Google Cloud Location")

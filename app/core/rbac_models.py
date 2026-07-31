@@ -270,7 +270,7 @@ class RBACSettings(BaseSettings):
     version: str = Field(default="1.0", description="Configuration version")
 
     description: str = Field(
-        default="Configuración de jerarquía de roles para Agente IA Maxikash",
+        default="Configuración de jerarquía de roles para Agente IA",
         description="Configuration description",
     )
 

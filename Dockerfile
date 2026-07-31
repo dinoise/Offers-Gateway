@@ -43,8 +43,8 @@ LABEL org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.title="mk-api-apification" \
-      org.opencontainers.image.description="FastAPI service for MaxiKash apification" \
-      org.opencontainers.image.vendor="MaxiKash"
+      org.opencontainers.image.description="FastAPI service for Apification" \
+      org.opencontainers.image.vendor="Apification"
 
 # Instalar solo runtime dependencies (curl para healthcheck)
 RUN apt-get update && apt-get install -y --no-install-recommends \

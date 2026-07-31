@@ -1,4 +1,4 @@
-# Guía para Agente IA - API de Ofertas MaxiKash
+# Guía para Agente IA - API de Ofertas
 
 **Propósito**: Este documento está diseñado para ser consumido por un agente basado en Gemini que interpreta peticiones de usuarios naturales y las convierte en llamadas API estructuradas.
 
@@ -13,7 +13,7 @@
 ```json
 {
   "name": "buscar_ofertas",
-  "description": "Busca ofertas de financiamiento en MaxiKash aplicando filtros dinámicos según la petición del usuario. Esta función respeta automáticamente los permisos RBAC del usuario (niveles 1-9). Usa esta función cuando el usuario pida ver, buscar, consultar o listar ofertas de crédito.",
+  "description": "Busca ofertas de financiamiento aplicando filtros dinámicos según la petición del usuario. Esta función respeta automáticamente los permisos RBAC del usuario (niveles 1-9). Usa esta función cuando el usuario pida ver, buscar, consultar o listar ofertas de crédito.",
   "parameters": {
     "type": "object",
     "properties": {

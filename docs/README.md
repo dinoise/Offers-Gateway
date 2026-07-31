@@ -1,4 +1,4 @@
-# Documentación para Agente IA - MaxiKash Ofertas API
+# Documentación para Agente IA - Ofertas API
 
 Esta carpeta contiene documentación optimizada para que un agente basado en **Google Gemini** pueda interpretar peticiones de usuarios en lenguaje natural y convertirlas en llamadas API estructuradas.
 
@@ -70,14 +70,14 @@ pip install google-generativeai requests python-dotenv
 
 ```bash
 export GEMINI_API_KEY="tu-gemini-api-key"
-export MAXIKASH_API_URL="https://your-api-domain.com/api/v1"
+export OFFERS_API_URL="https://your-api-domain.com/api/v1"
 export X_RBAC_FILTERS="base64-encoded-rbac-filters"
 ```
 
 O crea un archivo `.env`:
 ```ini
 GEMINI_API_KEY=tu-gemini-api-key
-MAXIKASH_API_URL=https://your-api-domain.com/api/v1
+OFFERS_API_URL=https://your-api-domain.com/api/v1
 X_RBAC_FILTERS=base64-encoded-rbac-filters
 ```
 
@@ -373,7 +373,7 @@ Ajusta las descripciones en `function_declaration.json` para guiar mejor a Gemin
 - [Gemini Function Calling Documentation](https://ai.google.dev/gemini-api/docs/function-calling)
 - [Google AI Studio](https://aistudio.google.com/)
 - [Gemini API Python Quickstart](https://ai.google.dev/gemini-api/docs/quickstart?lang=python)
-- [MaxiKash API Documentation](../README.md)
+- [API Documentation](../README.md)
 
 ---
 
