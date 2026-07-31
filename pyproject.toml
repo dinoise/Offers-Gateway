@@ -5,7 +5,7 @@ description = "Apification - FastAPI Backend Service"
 requires-python = ">=3.11"
 # readme = "README.md"  # No necesario para aplicaciones backend (solo para PyPI)
 authors = [
-    {name = "Luis Héctor Aguilar Valenzuela", email = "hector.aguilar@estrategia52.com"},
+    {name = "dinoise", email = "dinoise0@pm.me"},
 ]
 
 dependencies = [
